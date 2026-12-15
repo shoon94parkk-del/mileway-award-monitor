@@ -1,6 +1,6 @@
 # Mileway regression guardrails
 
-Last updated: 2026-11-14
+Last updated: 2026-12-16
 
 ## Data truth
 - Never call Mileway realtime inventory.
@@ -15,6 +15,7 @@ Last updated: 2026-11-14
 - Canonical region IDs must remain stable across UI/source label changes.
 
 ## Scheduler/collection
+- Windows runs serialize both directions and honor local and shared denial timestamps. The first query reuses the initialized form. The London-only probe cannot authorize publication without full route discovery and coverage.
 - KST cycle logic remains centralized.
 - Duplicate active collectors are blocked.
 - 23:05 recovery does not start another successful/active cycle.

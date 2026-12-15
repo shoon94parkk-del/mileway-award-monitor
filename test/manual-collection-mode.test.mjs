@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const workflow=name=>fs.readFileSync('.github/workflows/'+name,'utf8');
+const workflow=name=>fs.readFileSync('.github/workflows/'+name,'utf8').replaceAll('\r\n','\n');
 const triggers=name=>{
  const src=workflow(name);
  const begin=src.indexOf('on:\n'),end=src.indexOf('permissions:\n',begin);

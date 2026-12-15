@@ -1,6 +1,6 @@
 # This script runs exclusively on a Windows PC you control.
 # It never exports browser cookies/passwords or calls the airline's private API.
-param([switch]$CanaryOnly,[switch]$DryRun)
+param([switch]$CanaryOnly,[switch]$DryRun,[switch]$LocalOnly)
 # Native Node stderr must be logged, not converted into terminating PowerShell errors.
 $ErrorActionPreference='Continue'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -16,6 +16,7 @@ Write-Host ('Mileway official Korean Air UI collection started. Log: '+$logFile)
 try {
  $arguments=@('--no-warnings','scripts/run-owned-windows-collector.mjs')
  if($CanaryOnly){$arguments+='--canary-only'}
+ if($LocalOnly){$arguments+='--local-only'}
  node @arguments 2>&1 | Tee-Object -FilePath $logFile
  $exit=$LASTEXITCODE
  if($exit -ne 0){Write-Warning "Official collection did not complete. Previous published seats are preserved. Exit: $exit"}

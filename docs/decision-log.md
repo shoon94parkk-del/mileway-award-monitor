@@ -2,6 +2,10 @@
 
 Append-only high-risk decisions.
 
+## 2026-12-16 — Use one form for the Windows access check
+
+The installed Chrome check returned an HTML 403 after a matching ICN–LHR query. Earlier resources loaded. The exact refusal rule is unknown. Remove the second navigation before the first query and limit the probe to the actual London selector. It still verifies the source clock, route and calendar. Full route discovery remains mandatory for publication. The Windows runner checks the latest denial from shared health, the probe and both directions before launching Chrome. A skip exits 75 and leaves the observation unchanged. A new denial can update health independently of seat data. Local-only mode validates both directions without writing to GitHub.
+
 ## 2026-11-15 — Observe the existing public query before changing request behavior
 
 The original successful collector and the standard installed-Chrome collector both failed later. Code review did not establish an airport/month selection defect. Add passive, bounded diagnostics to the existing one-query canary to distinguish preceding page/resource failures and request-field mismatches from the observed refusal. Record only fixed phase/error/resource classifications, capped counts, HTTP statuses and equality booleans for the known outbound request fields. Never log raw requests, cookies, tokens, URLs, browser error text, or successful response bodies. Diagnostic observation does not change networking, session creation, UI clicks, denial stop behavior or publication eligibility. Run the same diagnostic tests in Windows preflight; actual calendar and publication evidence remain necessary before recovery is claimed.

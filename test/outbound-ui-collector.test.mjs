@@ -35,3 +35,10 @@ test('modern outbound path uses rendered screen and preserves API-free branch',(
  assert.match(source,/readOutboundScreen/);
  assert.match(source,/UI_ACCESSIBLE_ONLY/);
 });
+test('the one-route probe reuses its initial form and cannot be published as discovery',()=>{
+ const source=fs.readFileSync(new URL('../src/public-extract.mjs',import.meta.url),'utf8');
+ assert.match(source,/MILEWAY_UI_CANARY==='1'&&only\?\.length===1&&only\[0\]==='LHR'/);
+ assert.match(source,/if\(!probe\)validateDiscovery\(regions,routes\)/);
+ assert.match(source,/validated:!probe/);
+ assert.match(source,/if\(initialFormReady\)\{\s*initialFormReady=false;\s*await assertSourceStillCurrent\(\);\s*\}else await initializeSearchPage\(report.source_updated_at\);\s*await selectDestination\(route\)/);
+});

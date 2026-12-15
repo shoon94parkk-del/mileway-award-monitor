@@ -1,6 +1,8 @@
 # Mileway project memory
 
-Last updated: 2026-11-14
+Last updated: 2026-12-16
+
+The active schedule is the owner's Windows task at 08:30 local time. GitHub-hosted airline scans are manual. Historical Cloudflare dispatch and interlock notes describe the prior setup. Windows runs use one browser at a time. Check local reports as well as published health for the latest access limit. Local reports and one-route checks do not establish public recovery.
 
 ## Product truth
 Mileway is a Korean Air public **daily** award-seat explorer. It does not claim realtime inventory and does not expose a remaining-seat count when the source does not provide one. Final availability must be confirmed on Korean Air.

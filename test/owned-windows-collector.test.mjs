@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {spawnSync} from 'node:child_process';
-import {officialRunnerPlan} from '../scripts/run-owned-windows-collector.mjs';
+import {officialRunnerPlan,latestDenial,deniedHealth} from '../scripts/run-owned-windows-collector.mjs';
+import {collectionCooldown} from '../scripts/collection-preflight.mjs';
 import {healthyOwnedSnapshot} from '../scripts/record-owned-collector-health.mjs';
 const load=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
@@ -18,6 +19,27 @@ test('dry-run never contacts Korean Air or GitHub',()=>{
  const run=spawnSync(process.execPath,['scripts/run-owned-windows-collector.mjs','--dry-run'],{encoding:'utf8'});
  assert.equal(run.status,0,run.stderr);
  assert.match(run.stdout,/DRY RUN ONLY/);
+});
+test('local and published denials share the 60-minute gate without sliding on skips',()=>{
+ const at='2026-12-15T23:30:12.637Z',now=new Date('2026-12-16T00:00:00Z');
+ const prior={last_access_limit_at:'2026-11-15T14:01:34.474Z',last_successful_scan_at:'2026-11-12T00:25:55Z',
+  alerts:{telegram_configured:true},source_updated_at:'2026년 11월 12일 01:30'};
+ const failed={failure_code:'ACCESS_LIMIT',access_limited_at:at,rows:[],access_denial:{http_status:403}};
+ const observed=latestDenial(prior,[failed,{access_limited_at:now.toISOString()},
+  {...failed,access_limited_at:'invalid'},{...failed,access_limited_at:'2027-01-01T00:00:00Z'}],now);
+ assert.equal(observed,at);
+ const updated=deniedHealth(prior,observed);
+ assert.equal(updated.status,'degraded');
+ assert.equal(updated.last_error_code,'ACCESS_LIMIT');
+ assert.equal(updated.last_error_at,at);
+ assert.equal(updated.source_updated_at,prior.source_updated_at);
+ assert.equal(updated.last_successful_scan_at,prior.last_successful_scan_at);
+ assert.equal(updated.alerts,prior.alerts);
+ assert.equal(updated.rows,undefined);
+ assert.equal(deniedHealth(updated,at),updated);
+ assert.equal(latestDenial(updated,[],now),at);
+ assert.equal(collectionCooldown(updated,new Date('2026-12-16T00:30:12.636Z')).allowed,false);
+ assert.equal(collectionCooldown(updated,new Date('2026-12-16T00:30:12.637Z')).allowed,true);
 });
 test('user owned scanner has guardrails: official canary, verified merge, no cloud cookie handling, no secret in repo',()=>{
  const code=load('scripts/run-owned-windows-collector.mjs');

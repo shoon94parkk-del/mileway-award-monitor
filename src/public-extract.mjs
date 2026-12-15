@@ -268,10 +268,17 @@ try {
     if(previous.acceleration)report.acceleration={...report.acceleration,...previous.acceleration};
     console.log(`Resuming ${report.coverage.length+report.unqueryable.length} saved route/months from the same daily data`);
   }
-  const regions=await discoverDestinationRegions();
+  // A single access check only needs the London picker. Full collections
+  // still discover and validate every monitored region before publication.
+  const probe=process.env.MILEWAY_UI_CANARY==='1'&&only?.length===1&&only[0]==='LHR'&&
+    start===today&&end===today&&!directAfterFirst&&!groupOnly&&await hasModernAirportUi(page);
+  const regions=probe?['유럽']:await discoverDestinationRegions();
   queryDiagnostics?.setPhase('discovery');
   const routes=[];
-  for (const region of regions) {
+  if(probe){
+    // selectDestination below checks the actual airport button before submit.
+    routes.push({code:'LHR',region:'유럽'});
+  }else for (const region of regions) {
     const buttons=await regionList('destination',region);
     const found=[];
     for(const text of await buttons.allTextContents()) {
@@ -281,9 +288,9 @@ try {
     await closePublicAirportRegion(page);
     if(!found.length)throw new Error(`Destination region ${region} contained no airport buttons`);
   }
-  validateDiscovery(regions,routes);
+  if(!probe)validateDiscovery(regions,routes);
   report.routes=routes;
-  report.discovery={validated:true,regions,route_count:routes.length};
+  report.discovery={validated:!probe,regions,route_count:routes.length};
   writeJson('route-discovery.json',{source_updated_at:report.source_updated_at,discovered_at:new Date().toISOString(),regions:regions.map(region=>({region,codes:routes.filter(r=>r.region===region).map(r=>r.code)})),routes});
   for(const region of regions)console.log(`DISCOVERY ${region}: ${routes.filter(r=>r.region===region).map(r=>r.code).join(', ')}`);
   console.log(`DISCOVERY TOTAL: ${regions.length} regions, ${routes.length} destinations`);
@@ -303,6 +310,7 @@ try {
     // the rendered results; never call or consume API responses.
     report.collection_engine='UI_ACCESSIBLE_ONLY';
     console.log('OUTBOUND SCREEN-ONLY COLLECTION: '+selected.length+' routes, '+months.length+' months');
+    let initialFormReady=true;
     for(const route of selected){
       checkStop();
       const routeMonths=months.filter(month=>!report.coverage.some(c=>c.destination===route.code&&c.month===month)&&
@@ -321,7 +329,10 @@ try {
               await page.getByRole('navigation',{name:'가는 여정'}).getByRole('button',{name:'다음 달',exact:true}).click();
             }else{
               if(!(attempt===1&&queryFormReady)){
-                await initializeSearchPage(report.source_updated_at);
+                if(initialFormReady){
+                  initialFormReady=false;
+                  await assertSourceStillCurrent();
+                }else await initializeSearchPage(report.source_updated_at);
                 await selectDestination(route);
               }
               await selectPublicMonth(page,monthKey);

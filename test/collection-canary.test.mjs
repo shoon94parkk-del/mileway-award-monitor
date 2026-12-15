@@ -39,6 +39,7 @@ test('public canary checks only ICN to LHR for today in Seoul through the existi
    '--route','LHR','--start','2026-11-15','--end','2026-11-15',
    '--output',output,'--interval-ms','3000','--max-retries','1']);
   assert.equal(env.MILEWAY_DIRECT_API,'0');
+  assert.equal(env.MILEWAY_UI_CANARY,'1');
   assert.equal(env.MILEWAY_QUERY_DIAGNOSTICS,'1');
  });
 });

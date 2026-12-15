@@ -27,6 +27,8 @@ Windows PC에 Chrome, Node.js 24+, Git, GitHub CLI(gh)가 필요합니다.
 
 ## 수동 점검 및 중단
 
+최근 60분 안에 로컬 또는 공개 기록에 접근 제한이 있으면 브라우저를 열지 않고 종료 코드 75를 반환합니다. 점검만 할 때는 GitHub 로그인이 필요 없습니다. 게시 권한 없이 로컬에서 수집하려면 아래 명령의 `-CanaryOnly` 대신 `-LocalOnly`를 사용하세요. 출국편은 검증 후 `repo\data\owned-windows-collector\outbound-merged\report.html`, 귀국편은 `repo\data\owned-windows-collector\returns-europe.json`에 저장됩니다. 이 모드에서는 웹이나 알림을 갱신하지 않습니다.
+
 ```powershell
 # 하나의 공식 화면만 시험
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\MilewayCollector\repo\scripts\invoke-owned-windows-collector.ps1" -CanaryOnly
