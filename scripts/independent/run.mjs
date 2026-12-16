@@ -8,6 +8,7 @@ const routes=[...validateShardPlan().map(k=>'ICN-'+k),...assertReturnShards().ma
 if(routes.length!==47||new Set(routes).size!==47)throw Error('Unexpected route list');
 const scan=await collect({routes});
 if(scan.stop||!routes.every(r=>scan.results[r]?.complete&&scan.results[r].rows.length===scan.results[r].total)){
+ console.error('Incomplete routes',routes.filter(r=>!scan.results[r]?.complete).join(','),'pages',scan.pages,'stop',scan.stop||'none');
  throw Error('Incomplete independent scan. Preserving the previous encrypted result.');
 }
 const rows=Object.values(scan.results).flatMap(r=>r.rows);
