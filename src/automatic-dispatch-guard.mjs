@@ -2,7 +2,7 @@
 // A failed full attempt is not permission to repeat a scan every ten minutes.
 export function automaticDispatchBlockReason({cycle,status,runs,now=new Date()}){
  if(status?.cycle_id===cycle.cycle_id&&status?.collector_status==='succeeded'&&status?.source_status==='current'){
-  return 'current cycle already has a fresh successful publication';
+  return 'current cycle already has a fresh successful published snapshot';
  }
  for(const run of runs||[]){
   if(run.status==='queued'||run.status==='in_progress')return `collector run ${run.id} is already ${run.status}`;
