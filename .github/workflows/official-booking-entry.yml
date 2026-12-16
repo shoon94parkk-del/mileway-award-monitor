@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   entry:
-    if: github.event.before == '4250140c24d88d07adfebef335abb66f03519d57' && github.run_attempt == 1
+    if: github.event.before == 'a6eecf1aa0bd4319b8230d753bc9a15676a6649b' && github.run_attempt == 1
     timeout-minutes: 5
     runs-on: windows-latest
     steps:
@@ -42,7 +42,7 @@ jobs:
           if(!collectionCooldown(health).allowed)throw Error('Shared cooldown active');
           const url='https://www.koreanair.com/booking/search?bookingType=A&tripType=RT';
           const browser=await chromium.launch({channel:'chrome',headless:false});
-          const result={documentStatus:null,loginRedirect:false,loginForm:false,loginNotice:false,loginDialog:false,
+          const result={redirectDuringRender:false,documentStatus:null,loginRedirect:false,loginForm:false,loginNotice:false,loginDialog:false,
            awardEntry:false,awardSelected:false,nearbyDates:false,awardCalendar:false,signInAction:false,bookingForm:false,
            outsideAirline:false,denied:false,clickedAward:false,submittedSearch:false,published:false};
           let stage='open';
@@ -97,13 +97,19 @@ jobs:
            };
            await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
            stage='inspect';
+           await page.waitForTimeout(4000);
            if(checkUrl()){
             const essential=page.getByRole('button',{name:'필수 쿠키만 허용',exact:true});
             if(await essential.isVisible().catch(()=>false))await essential.click({timeout:4000}).catch(()=>{});
            }
            for(let i=0;i<18&&checkUrl();i++){
             await page.waitForTimeout(1000);
-            await inspect();
+            try{await inspect()}catch(e){
+             if(/context was destroyed|navigation|execution context/i.test(e.message)){
+              result.redirectDuringRender=true;continue;
+             }
+             throw e;
+            }
             if(result.loginNotice||result.loginDialog||result.loginForm||result.awardCalendar)break;
             if(i>=6&&result.bookingForm&&result.awardEntry)break;
            }
@@ -117,7 +123,14 @@ jobs:
             }
            }
            stage='done';
-          }catch{process.exitCode=1}
+           }catch(e){
+           const path=new URL(browser.contexts()[0]?.pages()[0]?.url()||url).pathname;
+           if(/\/(login|sign-in|signin)(?:\/|$)/i.test(path)){result.loginRedirect=true;stage='done'}
+           else{
+            result.error=e.name==='TimeoutError'?'TIMEOUT':/context was destroyed|navigation/i.test(e.message)?'NAVIGATION':/strict mode/i.test(e.message)?'MULTIPLE_CONTROLS':/TypeError/i.test(e.message)?'TYPE':'OTHER';
+            process.exitCode=1;
+           }
+          }
           finally{
            await browser.close().catch(()=>{});
            console.log('AWARD_ENTRY_EVIDENCE '+JSON.stringify({stage,...result}));
