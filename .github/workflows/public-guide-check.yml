@@ -1,0 +1,152 @@
+name: Verify the public Korean Air guide link once
+run-name: 'Public award availability · one ICN-LHR calendar · no login or publication'
+on:
+  push:
+    branches: ['diagnostic/official-public-guide-20261216']
+    paths: ['.github/workflows/public-guide-check.yml']
+permissions:
+  contents: read
+concurrency:
+  group: public-daily-collection
+  cancel-in-progress: false
+jobs:
+  entry:
+    if: github.event.before == '4250140c24d88d07adfebef335abb66f03519d57' && github.run_attempt == 1
+    timeout-minutes: 5
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check current cooldown and existing preflight tests
+        run: |
+          node --test test/collection-cooldown.test.mjs test/public-navigation.test.mjs test/public-access-limit.test.mjs test/public-modern-ui.test.mjs test/public-accessible-award.test.mjs test/public-query-diagnostics.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          node scripts/collection-preflight.mjs public-data/health.json
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - name: Open the official public menu and check one calendar
+        shell: pwsh
+        run: |
+          @'
+          // Verify the public availability link on the official booking guide.
+          // Single visible form, one calendar at most, no sign-in, publication or saved session.
+          import {chromium} from 'playwright';
+          import fs from 'node:fs';
+          import {collectionCooldown} from './scripts/collection-preflight.mjs';
+          import {watchPublicAccess} from './src/public-access-limit.mjs';
+          import {watchPublicQueryDiagnostics} from './src/public-query-diagnostics.mjs';
+          import {parsePublicAccessibleAwardMonth} from './src/public-accessible-award.mjs';
+          import {readLatestSourceUpdatedAt} from './src/source-observer.mjs';
+          import {dismissPublicCookies,selectPublicOneWay,choosePublicAirport} from './src/public-ui.mjs';
+          import {selectPublicMonth} from './src/public-month-ui.mjs';
+          if(!collectionCooldown(JSON.parse(fs.readFileSync('public-data/health.json','utf8'))).allowed)throw Error('Cooldown active');
+          const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+          const month=today.slice(0,7);
+          const guide='https://www.koreanair.com/contents/booking/book-and-manage';
+          const official=new URL(guide).origin;
+          const target='/booking/book-and-manage/award-seat-availability';
+          const calendarUrl=url=>url.origin===official&&[target,target+'.html',target+'/'].includes(url.pathname);
+          const evidence={guide:false,link:false,publicForm:false,loginRedirect:false,clicked:false,calendar:false,month,publication:false};
+          const browser=await chromium.launch({channel:'chrome',headless:false});
+          let access,diagnostics,phase='start',blocked=false;
+          const log=console.log;
+          console.log=()=>{}; // shared UI helpers may otherwise print details from the page
+          try{
+           const ctx=await browser.newContext({locale:'ko-KR',timezoneId:'Asia/Seoul',viewport:{width:1280,height:900}});
+           ctx.setDefaultTimeout(18000);
+           ctx.on('response',r=>{
+            if(r.request().resourceType()==='document'&&new URL(r.url()).origin===official&&[403,429].includes(r.status())){
+             blocked=true;evidence.documentLimit=r.status();
+            }
+           });
+           const ensure=()=>{
+            if(blocked)throw Error('limit');
+            access?.throwIfBlocked();
+            if(ctx.pages().some(p=>/\/login(?:\/|$)/.test(new URL(p.url()).pathname))){
+             evidence.loginRedirect=true;throw Error('login');
+            }
+           };
+           const first=await ctx.newPage();
+           phase='guide';
+           const response=await first.goto(guide,{waitUntil:'domcontentloaded',timeout:40000});
+           ensure();
+           if(!response?.ok()||new URL(first.url()).origin!==official)throw Error('guide unavailable');
+           evidence.guide=true;
+           phase='link';
+           const link=first.locator('a[href*="award-seat-availability"]:visible').first();
+           await link.waitFor({state:'visible',timeout:30000});
+           await dismissPublicCookies(first);
+           ensure();
+           const destination=new URL(await link.getAttribute('href'),first.url());
+           if(!calendarUrl(destination))throw Error('unverified destination');
+           evidence.link=true;
+           phase='public-form';
+           await link.click();
+           let page;
+           for(let i=0;i<60;i++){
+            ensure();
+            page=ctx.pages().find(p=>calendarUrl(new URL(p.url())));
+            if(page)break;
+            await new Promise(r=>setTimeout(r,350));
+           }
+           if(!page)throw Error('missing public page');
+           access=watchPublicAccess(page);
+           diagnostics=watchPublicQueryDiagnostics(page);
+           await page.locator('kds-fromto_1 button.ui-fromto__button').first().waitFor({state:'visible',timeout:35000});
+           await dismissPublicCookies(page);
+           ensure();
+           evidence.publicForm=true;
+           phase='source-clock';
+           const clock=await readLatestSourceUpdatedAt(page,{sampleMs:8000,intervalMs:750});
+           if(!clock)throw Error('unknown source');
+           evidence.source=clock;
+           phase='origin';ensure();await choosePublicAirport(page,'departure','대한민국','ICN');
+           phase='one-way';ensure();await selectPublicOneWay(page);
+           phase='destination';ensure();await choosePublicAirport(page,'destination','유럽','LHR');
+           phase='month';ensure();await selectPublicMonth(page,month);
+           phase='confirm';
+           const controls=await page.locator('kds-fromto_1 button.ui-fromto__button').allTextContents();
+           evidence.correctAirports=controls[0]?.includes('ICN')&&controls[1]?.includes('LHR');
+           if(!evidence.correctAirports||!calendarUrl(new URL(page.url())))throw Error('form mismatch');
+           ensure();
+           diagnostics.beginQuery({origin:'ICN',destination:'LHR',month});
+           phase='query';
+           await page.getByRole('button',{name:'조회',exact:true}).click();
+           evidence.clicked=true;
+           phase='calendar';
+           for(let i=0;i<35;i++){
+            ensure();
+            const tree=await page.locator('body').ariaSnapshot();
+            ensure();
+            if(tree.includes('검색하신 여정은 조회가 불가합니다.')){evidence.unknown=true;break}
+            if(tree.includes('heading "보너스 좌석 상황"')){
+             try{
+              const result=parsePublicAccessibleAwardMonth(tree,{origin:'ICN',destination:'LHR',month,startDate:today,endDate:month+'-31',sourceUpdatedAt:clock});
+              evidence.days=result.days;evidence.calendar=result.status==='COVERED';break;
+             }catch{}
+            }
+            await page.waitForTimeout(600);
+           }
+           ensure();
+           if(!evidence.calendar)throw Error('unverified');
+           phase='verified';
+          }catch(err){
+           evidence.failure=err.code==='ACCESS_LIMIT'||blocked?'ACCESS_LIMIT':err.name==='TimeoutError'?'TIMEOUT':'UNVERIFIED';
+           process.exitCode=1;
+          }finally{
+           try{
+            evidence.denial=await access?.denialDiagnostic();
+            evidence.query=diagnostics?.snapshot()?.queries[0]||null;
+            if(evidence.denial){evidence.observedAt=new Date().toISOString();evidence.calendar=false;process.exitCode=1}
+           }finally{
+            diagnostics?.dispose();
+            await browser.close().catch(()=>{});
+            log('PUBLIC_GUIDE_RESULT '+JSON.stringify({phase,...evidence}));
+           }
+          }
+          '@ | Set-Content -LiteralPath 'award-entry.mjs' -Encoding utf8NoBOM
+          node award-entry.mjs
