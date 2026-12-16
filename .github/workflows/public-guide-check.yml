@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   entry:
-    if: github.event.before == 'aa6d51ea89d0a7275b984deb315049da02d9ba2a' && github.run_attempt == 1
+    if: github.event.before == '0243cd397046d95840ada3656a53ce54201cfbf5' && github.run_attempt == 1
     timeout-minutes: 5
     runs-on: windows-latest
     steps:
@@ -126,12 +126,24 @@ jobs:
            for(let k=0;k<evidence.monthInputs;k++){
             ensure();
             await monthBtns.nth(k).click();
-            const modal=page.getByRole('dialog',{name:'탑승월 선택'});
+            phase='month-dialog';
+            const modal=page.getByRole('dialog').filter({hasText:'2027'}).last();
+            const hints=async()=>{
+             const snapshot=await page.locator('body').ariaSnapshot();
+             return snapshot.split('\n').filter(s=>/(dialog "|button ".*(선택|2027년|1월"|가는|오는|확인|적용|다음)|group "2027|tab ".*(여정|편|오는|가는)|text: .*탑승월)/.test(s)).filter(s=>!s.includes('http')).slice(-22).map(s=>s.trim().slice(0,62));
+            };
+            await page.waitForTimeout(450);
+            evidence.monthLabels=await hints();
+            await modal.waitFor({state:'visible',timeout:4500});
+            phase='choose-January';
             const pick=modal.getByRole('group',{name:'2027',exact:true}).getByRole('button',{name:'1월',exact:true});
-            await pick.click();
-            const accept=modal.getByRole('button',{name:'선택',exact:true});
-            if(!(await accept.isEnabled())&&evidence.monthInputs===1)await pick.click();
-            await accept.click();
+            await pick.first().click({timeout:6000});
+            phase='apply-month';
+            await page.waitForTimeout(350);
+            evidence.selectedLabels=await hints();
+            const accept=modal.getByRole('button',{name:/^(선택|확인|적용|선택 완료)$/}).last();
+            if(!(await accept.isEnabled({timeout:4000}))&&evidence.monthInputs===1)await pick.last().click({timeout:5000});
+            await accept.click({timeout:5000});phase='confirm-modal';
             await modal.waitFor({state:'hidden'});
            }
            evidence.roundTrip=await rt.isChecked();
