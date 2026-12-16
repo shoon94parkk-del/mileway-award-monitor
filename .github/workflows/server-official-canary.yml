@@ -1,0 +1,68 @@
+name: User-requested official server verification
+run-name: 'Server-only Korean Air check · one official UI query'
+# This isolated diagnostic branch is created deliberately for the owner's
+# 2026-12-16 request. No schedule, main-branch trigger, retries or publication.
+on:
+  push:
+    branches:
+      - codex/server-canary-20261216-ecda565-a1
+    paths:
+      - '.github/workflows/server-official-canary.yml'
+permissions:
+  contents: read
+concurrency:
+  group: public-daily-collection
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check the latest published denial before starting any browser
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --input-type=module -e "import fs from 'node:fs'; import {spawnSync} from 'node:child_process'; const r=spawnSync('git',['show','FETCH_HEAD:public-data/health.json'],{encoding:'utf8'}); if(r.status!==0)throw Error('Current shared health could not be read'); const h=JSON.parse(r.stdout); if(h.version!==1||!h.status)throw Error('Invalid shared health'); fs.mkdirSync('data',{recursive:true}); fs.writeFileSync('data/server-preflight-health.json',JSON.stringify(h));"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --no-warnings scripts/collection-preflight.mjs data/server-preflight-health.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify the source reader without contacting the airline
+        run: node --test test/collection-canary.test.mjs test/public-navigation.test.mjs test/public-access-limit.test.mjs test/public-query-diagnostics.test.mjs test/public-accessible-award.test.mjs
+      - name: Install the existing browser-reader version
+        run: npm install --no-save --package-lock=false playwright@1.62.1
+      - name: Record the exact server code and installed browser versions
+        shell: pwsh
+        run: |
+          git rev-parse HEAD
+          node --version
+          $chromePath = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+          if (-not (Test-Path $chromePath)) { throw 'Installed Chrome was not found' }
+          Write-Output ('Installed Chrome file version: ' + (Get-Item $chromePath).VersionInfo.FileVersion)
+      - name: Read one official ICN-LHR result on the server
+        env:
+          MILEWAY_STANDARD_CHROME: '1'
+          MILEWAY_HTTP1_COMPAT: '0'
+          MILEWAY_DIRECT_API: '0'
+        shell: pwsh
+        run: |
+          Write-Output 'User-requested server verification: one normal official UI query; no full scan or publication.'
+          node --no-warnings scripts/collection-canary.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Summarize only measured collection outcomes
+        if: always()
+        run: node --input-type=module -e "import fs from 'node:fs'; const f='data/public-canary/results.json'; if(!fs.existsSync(f)){console.log('No official query report was produced.');}else{const r=JSON.parse(fs.readFileSync(f,'utf8')); console.log(JSON.stringify({source:r.source_type,started_at:r.started_at,finished_at:r.finished_at,attempt_complete:r.attempt_complete,complete:r.complete,source_updated_at:r.source_updated_at,coverage:r.coverage?.length,unqueryable:r.unqueryable?.length,rows:r.rows?.length,failure_code:r.failure_code,access_denial:r.access_denial,engine:r.collection_engine,acceleration:r.acceleration}));}"
+      - name: Preserve bounded official evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-server-verification
+          path: |
+            data/public-canary/results.json
+            data/public-canary/query-diagnostics.json
+          if-no-files-found: warn
+          retention-days: 3
