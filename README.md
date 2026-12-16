@@ -8,7 +8,9 @@ Korean Air is the only permitted availability source. The owner rejected the Roa
 
 The accepted goal is **unattended collection directly from Korean Air on a server while the owner's PC is off**. A local Windows collector or a capture from the owner's browser does not satisfy that goal and is not a prerequisite for the server work.
 
-The latest server check still failed: [run 49695250286](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49695250286) passed 40 preflight tests, then received HTML HTTP 403 on its single ICN–LHR query at **2026-12-16 10:44:17 KST**. Its observed airport/date fields matched, with no recorded preceding resource failure, but calendar coverage and collected rows were both zero. The page's source marker was **2026-12-16 01:30**; the last-good published seats still have the **2026-11-12 01:30** source marker. Reading a new page clock does not update seat data. The exact refusal rule remains unknown; code validation is not collection recovery.
+The server must work **without login**. [The official guide check](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49717668891) reached the availability form without a login redirect. The single ICN–LHR December request matched the selected airports and date, then received HTML HTTP 403 at **2026-12-16 13:23:08 KST**. No calendar was returned. The exact refusal rule remains unknown.
+
+The [earlier direct visit](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49695250286) also returned 403 at 10:44 KST. Both pages displayed the **2026-12-16 01:30** source marker. The last verified published seats still carry the **2026-11-12 01:30** marker.
 
 The owner reports that manual ICN–LHR searches work in their usual browser. The automated collector creates a fresh isolated Chrome context. The existing read-only Windows capture is an optional comparison diagnostic only; it has not established a working server collection path. See [the server recovery evidence and acceptance criteria](docs/operations/official-session-recovery-2026-12-16.md).
 

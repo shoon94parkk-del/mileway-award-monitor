@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-16
 
+The owner requires **no login**. [The official guide test](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49717668891) opened the guest availability form without a login redirect. Its only ICN–LHR December 2026 query matched all three checked fields and returned HTML 403 at 13:23:08.833 KST. The separate purchase link leads to login. Neither a page clock nor opening the form establishes calendar coverage.
+
 The owner rejected Roamile as a substitute on 2026-12-16: Korean Air must remain the direct source. The independent workflow and its executable collection entry points are disabled; neither scheduled, push-triggered, manual nor imported collection may contact Roamile. Existing encrypted historical results remain untouched and must not enter official inventory or notifications. Both Windows collection tasks were last documented as disabled; GitHub-hosted airline scans remain manual. Historical Cloudflare dispatch and interlock notes below describe the prior setup, not the current schedule.
 
 The accepted recovery goal is unattended, direct Korean Air collection on a server while the owner's PC is off. The owner explicitly rejected a PC-dependent solution. Do not make a local collector, an open personal browser window, or Windows screen capture a prerequisite or acceptance criterion for server recovery. The read-only capture remains an optional single-screen diagnostic only.

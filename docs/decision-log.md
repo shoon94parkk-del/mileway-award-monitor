@@ -2,6 +2,10 @@
 
 Append-only high-risk decisions.
 
+## 2026-12-16 — Separate guest availability from mileage purchase
+
+Keep the server path anonymous per the owner's instruction. Run 49704299172 redirected to login on the purchase path. Run 49717668891 reached the public form from the visible availability menu without login and received HTTP 403 on the single December ICN–LHR request at 13:23:08.833 KST. Record the measured refusal for the existing cooldown. Preserve the November seat publication and leave scheduled airline collection disabled.
+
 ## 2026-12-16 — Root-cause evidence: historical retry storm
 
 GitHub logs establish that on November 12 the outbound run 43125985343 published 403 covered and 26 unqueryable route-months, then return runs 43128609125 and 43131169068 each processed 172 covered and 10 unqueryable route-months. This totals 793 processed route-months in the 09:15–10:04 KST window, not a measured HTTP request count. At 23:00 the first observed outbound failure (43232763827) occurred on the first calendar query; all five workers passed validation. Comparing 31e4bb17 and 929fbd60 shows no outbound collector/workflow change. That old run did not record HTTP response codes, so its failure is not a proven 403. Both November 12 and 13 each show 24 failed full-collection runs spaced approximately ten minutes apart from 23:00 to 02:50 KST. The then-current Cloudflare cron and skipReason implementation explain the repeated dispatches: failed completed runs did not inhibit another full attempt. This is a demonstrated operational amplification defect, not proof of the initial edge refusal rule. The current server 403 at December 16 10:44:17 remains unresolved; repeated attempts and the earlier workload may have contributed, but the Akamai event logs are not available.
