@@ -1,5 +1,5 @@
 name: Verify the public Korean Air guide link once
-run-name: 'Public award availability · one ICN-LHR calendar · no login or publication'
+run-name: 'Public award availability · one ICN–LHR round trip · no login or publication'
 on:
   push:
     branches: ['diagnostic/official-public-guide-20261216']
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   entry:
-    if: github.event.before == '07b5e26ff2b84fa26048bd5056f524f1c4100f3a' && github.run_attempt == 1
+    if: github.event.before == 'aa6d51ea89d0a7275b984deb315049da02d9ba2a' && github.run_attempt == 1
     timeout-minutes: 5
     runs-on: windows-latest
     steps:
@@ -28,12 +28,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           node scripts/collection-preflight.mjs public-data/health.json
       - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
-      - name: Open the official public menu and check one calendar
+      - name: Open the official public menu and check round-trip availability
         shell: pwsh
         run: |
           @'
           // Verify the public availability link on the official booking guide.
-          // Single visible form, one calendar at most, no sign-in, publication or saved session.
+          // Single visible round-trip submission, no sign-in, publication or saved session.
           import {chromium} from 'playwright';
           import fs from 'node:fs';
           import {collectionCooldown} from './scripts/collection-preflight.mjs';
@@ -41,10 +41,10 @@ jobs:
           import {watchPublicQueryDiagnostics} from './src/public-query-diagnostics.mjs';
           import {parsePublicAccessibleAwardMonth} from './src/public-accessible-award.mjs';
           import {readLatestSourceUpdatedAt} from './src/source-observer.mjs';
-          import {dismissPublicCookies,selectPublicOneWay,choosePublicAirport} from './src/public-ui.mjs';
-          import {selectPublicMonth} from './src/public-month-ui.mjs';
+          import {dismissPublicCookies,choosePublicAirport} from './src/public-ui.mjs';
+          
           const health=JSON.parse(fs.readFileSync('public-data/health.json','utf8'));
-          if(health.last_access_limit_at!=='2026-12-16T04:23:08.833Z'||!collectionCooldown(health).allowed)throw Error('Cooldown or changed state');
+          if(health.last_access_limit_at!=='2026-12-16T05:24:24.589Z'||!collectionCooldown(health).allowed)throw Error('Cooldown or changed state');
           const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
           if(today!=='2026-12-16')throw Error('Outside one-day diagnostic window');
           const month='2027-01';
@@ -114,9 +114,28 @@ jobs:
            if(!clock)throw Error('unknown source');
            evidence.source=clock;
            phase='origin';ensure();await choosePublicAirport(page,'departure','대한민국','ICN');
-           phase='one-way';ensure();await selectPublicOneWay(page);
+           phase='round-trip';ensure();
+           const rt=page.getByRole('radio',{name:'왕복',exact:true});
+           await rt.waitFor({state:'visible'});
+           if(!await rt.isChecked())await rt.click();
            phase='destination';ensure();await choosePublicAirport(page,'destination','유럽','LHR');
-           phase='month';ensure();await selectPublicMonth(page,month);
+           phase='month';ensure();
+           const monthBtns=page.locator('kds-dateinput_1 button.ui-booking-tool__button:visible');
+           evidence.monthInputs=await monthBtns.count();
+           if(![1,2].includes(evidence.monthInputs))throw Error('month inputs unknown');
+           for(let k=0;k<evidence.monthInputs;k++){
+            ensure();
+            await monthBtns.nth(k).click();
+            const modal=page.getByRole('dialog',{name:'탑승월 선택'});
+            const pick=modal.getByRole('group',{name:'2027',exact:true}).getByRole('button',{name:'1월',exact:true});
+            await pick.click();
+            const accept=modal.getByRole('button',{name:'선택',exact:true});
+            if(!(await accept.isEnabled())&&evidence.monthInputs===1)await pick.click();
+            await accept.click();
+            await modal.waitFor({state:'hidden'});
+           }
+           evidence.roundTrip=await rt.isChecked();
+           if(!evidence.roundTrip)throw Error('wrong mode');
            phase='confirm';
            const controls=await page.locator('kds-fromto_1 button.ui-fromto__button').allTextContents();
            evidence.correctAirports=controls[0]?.includes('ICN')&&controls[1]?.includes('LHR');
@@ -134,8 +153,20 @@ jobs:
             if(tree.includes('검색하신 여정은 조회가 불가합니다.')){evidence.unknown=true;break}
             if(tree.includes('heading "보너스 좌석 상황"')){
              try{
-              const result=parsePublicAccessibleAwardMonth(tree,{origin:'ICN',destination:'LHR',month,startDate:month+'-01',endDate:month+'-31',sourceUpdatedAt:clock});
-              evidence.days=result.days;evidence.calendar=result.status==='COVERED'&&result.days===31;break;
+              evidence.outboundNav=tree.includes('navigation "가는 여정"');
+              evidence.returnNav=tree.includes('navigation "오는 여정"');
+              const result=parsePublicAccessibleAwardMonth(tree.split('navigation "오는 여정"')[0],{origin:'ICN',destination:'LHR',month,startDate:month+'-01',endDate:month+'-31',sourceUpdatedAt:clock});
+              evidence.days=result.days;
+              evidence.outboundCalendar=result.status==='COVERED'&&result.days===31;
+              if(evidence.returnNav&&evidence.outboundCalendar){
+               const from=tree.indexOf('navigation "오는 여정"');
+               const ret=tree.slice(from);
+               const days=new Set([...ret.matchAll(/button "(\d{1,2})일,/g)].map(m=>Number(m[1])).filter(d=>d>=1&&d<=31));
+               evidence.returnDays=days.size;
+               evidence.returnMonth=/button "2027년\s*1월/.test(ret);
+               evidence.calendar=evidence.returnMonth&&days.size===31&&/일반석 보너스|프레스티지석 보너스|일등석 보너스/.test(ret);
+               if(evidence.calendar)break;
+              }
              }catch{}
             }
             await page.waitForTimeout(600);
@@ -151,7 +182,7 @@ jobs:
             evidence.denial=await access?.denialDiagnostic();
             evidence.query=diagnostics?.snapshot()?.queries[0]||null;
             const req=evidence.query?.requests?.[0];
-            if(evidence.calendar&&!(evidence.query?.request_count===1&&evidence.query?.status_counts?.['200']===1&&
+            if(evidence.calendar&&!([1,2].includes(evidence.query?.request_count)&&evidence.query?.status_counts?.['200']===evidence.query.request_count&&
                 req?.departure_airport_matches&&req?.arrival_airport_matches&&req?.departure_date_matches)){
               evidence.calendar=false;evidence.failure='UNVERIFIED_REQUEST';process.exitCode=1;
             }
