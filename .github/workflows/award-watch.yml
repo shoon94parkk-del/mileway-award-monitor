@@ -1,53 +1,13 @@
 name: Mileway independent availability watch
-run-name: 'Business and First · 47 routes · independent source'
+run-name: 'Disabled · Korean Air source only'
 on:
-  schedule:
-    - cron: '35 0 * * *' # 09:35 Korea
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/award-watch.yml'
-      - 'scripts/independent/**'
 permissions:
-  contents: write
-concurrency:
-  group: mileway-independent-watch
-  cancel-in-progress: false
+  contents: read
 jobs:
   collect:
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Verify public search parser without network requests
-        run: node --test test/independent-watch.test.mjs
-      - name: Read public listing pages sequentially and encrypt the validated result
-        run: node scripts/independent/run.mjs
-      - name: Store ciphertext only on the separate state branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          branch=award-watch-state
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          blob=$(git hash-object -w watch.enc)
-          parent=()
-          latest=$(git ls-remote --heads origin "refs/heads/$branch")
-          if [[ -n "$latest" ]]; then
-            git fetch --no-tags --depth=1 origin "refs/heads/$branch"
-            old=$(git rev-parse FETCH_HEAD)
-            prev=$(git rev-parse "$old:latest.enc")
-            parent=(-p "$old")
-            tree=$(printf '100644 blob %s\tlatest.enc\n100644 blob %s\tprevious.enc\n' "$blob" "$prev" | git mktree)
-          else
-            tree=$(printf '100644 blob %s\tlatest.enc\n' "$blob" | git mktree)
-          fi
-          sha=$(git commit-tree "$tree" "${parent[@]}" -m "Refresh encrypted independent watch")
-          git push origin "$sha:refs/heads/$branch"
-          echo '47 routes verified. Encrypted results updated.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Explain the disabled source
+        run: echo 'Roamile collection is disabled by the owner. Use Korean Air as the source.'

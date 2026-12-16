@@ -69,3 +69,20 @@ jobs:
           node-version: '24'
       - name: Test public collection gates without launching a browser
         run: node --test test/collection-canary.test.mjs test/collection-outcomes.test.mjs test/outbound-ui-collector.test.mjs test/public-accessible-award.test.mjs test/public-navigation.test.mjs test/public-access-limit.test.mjs test/public-query-diagnostics.test.mjs
+      - name: Validate existing-window capture without opening a browser
+        shell: powershell
+        run: |
+          node --test test/official-visible-capture.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $captureTokens = $null
+          $captureParseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'scripts/Read-KoreanAirPublicCalendar.ps1'),
+            [ref]$captureTokens,
+            [ref]$captureParseErrors
+          ) | Out-Null
+          if ($captureParseErrors.Count -gt 0) {
+            $captureParseErrors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+          Write-Output 'Read-only capture syntax checked; no browser or airline request was made.'

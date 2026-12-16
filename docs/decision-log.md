@@ -2,6 +2,14 @@
 
 Append-only high-risk decisions.
 
+## 2026-12-16 — Restore the direct-source requirement and inspect the successful official window
+
+The owner explicitly rejected substituting Roamile data and requested a solution that obtains availability directly from Korean Air. This supersedes the independent-watch decision below. Disable the Roamile workflow's automatic triggers and all executable collection entry points, including manual/imported calls, while retaining historical encrypted results. Do not replace official inventory or clear the existing ACCESS_LIMIT state.
+
+The owner reports that ICN–LHR returns a calendar when searched manually in their usual Chrome/Edge window. The installed-Chrome automation uses a new isolated context on every run; it does not inherit that window's session. This difference narrows the investigation but does not prove a cookie, IP, login or automation-detection cause. Existing matching route/month diagnostics validate only those fields. Prior header and single-form fixes did not establish recovery, and a replay of the old successful version also failed.
+
+Add a read-only Windows UI Automation capture of the already-visible official public calendar. Establish source URL, result heading, actual route/month, source timestamp and dated seat labels from observed UI; expected arguments are comparisons only. Fail closed on unsupported or ambiguous layout and preserve unknown status. Do not launch another browser, navigate, query the airline, export credentials, reuse third-party data, publish, or send alerts. Unit tests validate the reader contract; actual Windows/official-screen execution remains a separate required validation. Full recovery still requires all 33 outbound and 14 return routes, fresh source data, publication and production verification.
+
 ## 2026-12-16 — Run the independent monitor on GitHub Actions
 
 The owner requested collection on GitHub even while the PC is off. The official calendar still returned 403 on the single-form check. Run a separate daily monitor at 09:35 KST on public Roamile listing pages. Keep the existing 33 outbound and 14 return routes. Require all pages and route counts to agree, stop on refusal, and keep the previous result on failure. Only encrypted listings go to the award-watch-state branch. The private reader key stays with the owner. The official website, source health and Telegram pipeline do not ingest third-party listings.

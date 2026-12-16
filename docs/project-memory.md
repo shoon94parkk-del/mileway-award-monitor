@@ -2,7 +2,9 @@
 
 Last updated: 2026-12-16
 
-The active schedule is the independent GitHub Actions workflow award-watch.yml at 09:35 KST. Both Windows collection tasks are disabled. GitHub-hosted airline scans are manual. Historical Cloudflare dispatch and interlock notes describe the prior setup. The encrypted independent watch is separate from official inventory. Local reports and one-route checks do not establish official recovery.
+The owner rejected Roamile as a substitute on 2026-12-16: Korean Air must remain the direct source. The independent workflow and its executable collection entry points are disabled; neither scheduled, push-triggered, manual nor imported collection may contact Roamile. Existing encrypted historical results remain untouched and must not enter official inventory or notifications. Both Windows collection tasks were last documented as disabled; GitHub-hosted airline scans remain manual. Historical Cloudflare dispatch and interlock notes below describe the prior setup, not the current schedule.
+
+The owner reports that the same official ICN–LHR search succeeds in their usual Chrome/Edge window. This is user-reported manual access, not a new machine-verified collection. The automated installed-Chrome collector creates a fresh isolated browser context; it does not use that already-successful window. The exact cause of its HTTP 403 remains unknown. A separate, read-only Windows accessibility capture can inspect the already-displayed official public calendar without launching a browser or issuing another query. It is a single-screen diagnostic, not a replacement full collector or publication pipeline. Local reports and one-route checks do not establish official recovery. See `docs/operations/official-session-recovery-2026-12-16.md`.
 
 ## Product truth
 Mileway is a Korean Air public **daily** award-seat explorer. It does not claim realtime inventory and does not expose a remaining-seat count when the source does not provide one. Final availability must be confirmed on Korean Air.
@@ -25,7 +27,9 @@ Hoon_Lap Render workspace:
 
 The old service names in the previous workspace are not the current production target.
 
-## Collection architecture
+## Historical collection architecture and preserved safeguards
+
+The architecture below records prior automated operation and the safeguards that still apply when a full collector is explicitly resumed. It does not override the current manual/disabled schedule above.
 - `source-watch.yml`: lightweight source watcher.
 - `force-2305.yml`: 23:05 KST recovery interlock.
 - Cloudflare Worker checks the cycle on a free cron and may dispatch missing GitHub Actions runs.
@@ -35,7 +39,7 @@ The old service names in the previous workspace are not the current production t
 - Failed/incomplete regions never replace the last good published region.
 - Parallel collection falls back conservatively when 403/429 access limits appear.
 - Outbound health aggregates measured dependency/test/collection outcomes from all five workers. An overall scan failure is not evidence of failed tests; missing stage artifacts leave test outcomes unproven.
-- Public `ACCESS_LIMIT` failures retain the observed time and impose a sixty-minute browser-launch cooldown in both collection workflows. Cooldown skips do not establish recovery or extend the timer; collection resumes automatically after expiry.
+- Public `ACCESS_LIMIT` failures retain the observed time and impose a sixty-minute browser-launch cooldown in both collection workflows. Cooldown skips do not establish recovery or extend the timer. Expiry only permits the next explicitly resumed run; it does not schedule a run or establish recovery.
 - The post-cooldown access check uses one public browser before the five-worker matrix. Both directions share a non-cancelling source concurrency group: the maximum simultaneous full-scan query browsers is five across the site. A successful recovery dispatcher is not proof of a successful search.
 
 Important: scheduled workflow success, collector success, source freshness, publication freshness, and notification success are distinct states.

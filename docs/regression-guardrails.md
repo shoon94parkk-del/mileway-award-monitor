@@ -15,7 +15,8 @@ Last updated: 2026-12-16
 - Canonical region IDs must remain stable across UI/source label changes.
 
 ## Scheduler/collection
-- Keep independent listings isolated and encrypted. Never put the decryption key, plaintext pages or third-party results into official snapshots, site assets or notifications. Leave prior state intact on incomplete scans.
+- Korean Air is the only permitted availability source. The owner rejected Roamile as a substitute on 2026-12-16. Keep the independent workflow and executable collection entry points disabled with no flag or environment-variable override. Preserve existing encrypted history without refreshing it; never put it or its decryption key into official snapshots, site assets or notifications.
+- A read-only capture of an already-displayed official calendar may validate one visible screen. It must establish the official URL, observed route/month, source clock and dated labels from that screen, reject ambiguous or incomplete captures, and keep unknown labels distinct from no seats. It must not launch browsers, send requests, copy credentials, publish data, notify, or clear collection failures. User-reported manual success and an isolated-window capture do not prove unattended collection or all-route recovery.
 - Windows runs serialize both directions and honor local and shared denial timestamps. The first query reuses the initialized form. The London-only probe cannot authorize publication without full route discovery and coverage.
 - KST cycle logic remains centralized.
 - Duplicate active collectors are blocked.

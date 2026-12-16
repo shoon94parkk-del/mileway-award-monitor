@@ -27,6 +27,7 @@ Mileway is an iteratively hardened public award-seat explorer. Repository memory
 
 ## Never regress
 - Public daily source only; do not claim realtime inventory.
+- Korean Air is the only availability source. Do not restore the disabled Roamile collector or use third-party listings as a replacement.
 - No airline-login/CAPTCHA/authentication circumvention.
 - Keep source freshness separate from job/collector success.
 - Keep valid `OPENED` and `CLOSED` history.

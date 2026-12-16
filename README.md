@@ -2,6 +2,14 @@
 
 Korean Air public **daily** award-seat explorer. It does not claim realtime inventory. A displayed result is a flight/date/cabin combination, not a remaining-seat count, and final availability must be confirmed on Korean Air.
 
+## Current source and recovery state — 2026-12-16
+
+Korean Air is the only permitted availability source. The owner rejected the Roamile substitute: the independent workflow and command/import entry points are disabled, and prior encrypted history is retained without being used by the official site or alerts.
+
+Official collection is still unverified after the latest `ACCESS_LIMIT`; code validation is not collection recovery. The owner reports that manual ICN–LHR searches work in their usual browser. The automated collector instead creates a fresh isolated Chrome context. A read-only Windows capture of the already-displayed official calendar is available for comparing the working path without another airline request. See [the direct-source recovery procedure](docs/operations/official-session-recovery-2026-12-16.md).
+
+The Windows scheduled tasks were last documented as disabled, and GitHub airline scans are manual. The historical scheduling descriptions below do not imply that automatic official collection is currently running.
+
 ## Development memory
 
 Before changing behavior, read `AGENTS.md`, `docs/project-memory.md`, `docs/regression-guardrails.md`, and `docs/decision-log.md`. Past scheduler/source/alert/mobile fixes are treated as regression contracts, not temporary patches.
@@ -17,7 +25,7 @@ Mileway intentionally monitors the reduced verified scope below:
 
 Collection start priority is **Europe → Americas → Oceania → Bali**. Excluded regions are not silently re-added by display-name migration.
 
-## Daily collection architecture
+## Historical daily collection architecture
 
 - `source-watch.yml` is a lightweight source watcher, separate from the expensive collector.
 - `force-2305.yml` is the 23:05 KST recovery interlock.
