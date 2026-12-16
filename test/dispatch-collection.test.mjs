@@ -11,7 +11,7 @@ test('dispatcher skips a fresh successful current cycle',()=>{
 test('dispatcher skips an active or successful same-cycle collector',()=>{
  assert.match(shouldSkipDispatch({cycle,status:null,runs:[{id:1,status:'queued',created_at:'2026-09-14T14:01:00Z'}]}),/queued/);
  assert.match(shouldSkipDispatch({cycle,status:null,runs:[{id:2,status:'completed',conclusion:'success',created_at:'2026-09-14T15:01:00Z'}]}),/succeeded/);
- assert.equal(shouldSkipDispatch({cycle,status:null,runs:[{id:3,status:'completed',conclusion:'failure',created_at:'2026-09-14T15:01:00Z'}]}),'');
+ assert.match(shouldSkipDispatch({cycle,status:null,runs:[{id:3,status:'completed',conclusion:'failure',created_at:'2026-09-14T15:01:00Z'}]}),/automatic repeated dispatch is blocked/);
 });
 
 test('recovery never dispatches over an active collector from the previous cycle',()=>{

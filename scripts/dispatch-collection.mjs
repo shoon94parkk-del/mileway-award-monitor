@@ -1,4 +1,5 @@
 import {collectionCycle} from '../src/collection-cycle.mjs';
+import {automaticDispatchBlockReason} from '../src/automatic-dispatch-guard.mjs';
 import {pathToFileURL} from 'node:url';
 
 const DEFAULT_REPOSITORY='shoon94parkk-del/mileway-award-monitor';
@@ -18,18 +19,8 @@ export function currentCycle(now=new Date()){
  return collectionCycle(now,{prewarmMinutes:15});
 }
 
-export function shouldSkipDispatch({cycle,status,runs}){
- if(status?.cycle_id===cycle.cycle_id&&status?.collector_status==='succeeded'&&status?.source_status==='current'){
-  return 'current cycle already has a fresh successful publication';
- }
- const start=Date.parse(cycle.cycle_start_utc),end=start+86400000;
- for(const run of runs||[]){
-  if(run.status==='queued'||run.status==='in_progress')return `collector run ${run.id} is already ${run.status}`;
-  const created=Date.parse(run.created_at);
-  if(!Number.isFinite(created)||created<start||created>=end)continue;
-  if(run.status==='completed'&&run.conclusion==='success')return `collector run ${run.id} already succeeded for this cycle`;
- }
- return '';
+export function shouldSkipDispatch(options){
+ return automaticDispatchBlockReason(options);
 }
 
 async function request(fetchImpl,url,{token,method='GET',body,attempts=3}={}){
@@ -93,7 +84,7 @@ export async function dispatchCollection({
   readJson(fetchImpl,statusUrl,token).catch(()=>null),
   readJson(fetchImpl,runsUrl,token)
  ]);
- const reason=shouldSkipDispatch({cycle,status,runs:runsPayload.workflow_runs||[]});
+ const reason=shouldSkipDispatch({cycle,status,runs:runsPayload.workflow_runs||[],now:new Date(now.getTime()+delay)});
  if(reason){
   log(`No dispatch needed: ${reason}.`);
   return {dispatched:false,cycle,reason};

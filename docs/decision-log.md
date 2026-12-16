@@ -2,6 +2,12 @@
 
 Append-only high-risk decisions.
 
+## 2026-12-16 — Root-cause evidence: historical retry storm
+
+GitHub logs establish that on November 12 the outbound run 43125985343 published 403 covered and 26 unqueryable route-months, then return runs 43128609125 and 43131169068 each processed 172 covered and 10 unqueryable route-months. This totals 793 processed route-months in the 09:15–10:04 KST window, not a measured HTTP request count. At 23:00 the first observed outbound failure (43232763827) occurred on the first calendar query; all five workers passed validation. Comparing 31e4bb17 and 929fbd60 shows no outbound collector/workflow change. That old run did not record HTTP response codes, so its failure is not a proven 403. Both November 12 and 13 each show 24 failed full-collection runs spaced approximately ten minutes apart from 23:00 to 02:50 KST. The then-current Cloudflare cron and skipReason implementation explain the repeated dispatches: failed completed runs did not inhibit another full attempt. This is a demonstrated operational amplification defect, not proof of the initial edge refusal rule. The current server 403 at December 16 10:44:17 remains unresolved; repeated attempts and the earlier workload may have contributed, but the Akamai event logs are not available.
+
+Harden both legacy dispatch helpers through one shared guard: any completed attempt in the same cycle, any active run regardless of cycle, and an active or unverified access-limit cooldown prevent automatic dispatch. No automatic scheduler is re-enabled, no airline request is made, and seat/status publications remain unchanged. A later eligible daily cycle can be considered only when an approved server source is restored. This prevents the observed retry storm; it does not restore source access or replace the required official query.
+
 ## 2026-12-16 — Require server-only direct collection and record the current one-form server result
 
 The owner clarified that collection must run on a server while their PC is off and rejected the PC reader as a solution. This supersedes any interpretation of the earlier visible-window diagnostic as the recovery plan. Retain that reader only as an optional comparison diagnostic; do not require the owner to run it or keep a browser open. Korean Air remains the only availability source, and the disabled Roamile collector stays disabled.

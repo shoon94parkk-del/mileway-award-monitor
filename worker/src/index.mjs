@@ -1,4 +1,5 @@
 import {collectionCycle} from '../../src/collection-cycle.mjs';
+import {automaticDispatchBlockReason} from '../../src/automatic-dispatch-guard.mjs';
 
 const API_ROOT='https://api.github.com';
 
@@ -33,18 +34,8 @@ async function githubRequest(fetchImpl,url,{token,method='GET',body}={}){
  throw lastError;
 }
 
-export function skipReason({cycle,status,runs}){
- if(status?.cycle_id===cycle.cycle_id&&status?.collector_status==='succeeded'&&status?.source_status==='current'){
-  return 'current cycle is already published';
- }
- const start=Date.parse(cycle.cycle_start_utc),end=start+86400000;
- for(const run of runs||[]){
-  const created=Date.parse(run.created_at);
-  if(!Number.isFinite(created)||created<start||created>=end)continue;
-  if(run.status==='queued'||run.status==='in_progress')return `collector ${run.id} is ${run.status}`;
-  if(run.status==='completed'&&run.conclusion==='success')return `collector ${run.id} already succeeded`;
- }
- return '';
+export function skipReason(options){
+ return automaticDispatchBlockReason(options);
 }
 
 export async function dispatchFromCloudflare({env,now=new Date(),fetchImpl=fetch,log=console.log}){
@@ -63,7 +54,7 @@ export async function dispatchFromCloudflare({env,now=new Date(),fetchImpl=fetch
  ]);
  const status=statusResponse?.ok?await statusResponse.json().catch(()=>null):null;
  const runs=await runsResponse.json();
- const reason=skipReason({cycle,status,runs:runs.workflow_runs||[]});
+ const reason=skipReason({cycle,status,runs:runs.workflow_runs||[],now});
  if(reason){log(`No dispatch needed for ${cycle.cycle_id}: ${reason}.`);return {dispatched:false,cycle,reason};}
  const dispatchUrl=`${API_ROOT}/repos/${encodedRepo}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
  await githubRequest(fetchImpl,dispatchUrl,{token,method:'POST',body:{ref}});

@@ -23,7 +23,7 @@ Last updated: 2026-12-16
 - Matching airport/date fields and no observed resource failures do not establish every session condition or the cause of a 403. Correct ordinary client defects only when supported by evidence. Do not introduce proxies, egress rotation, automation disguises, cookie/session transfer, CAPTCHA bypass, or alternative hidden endpoints to evade a refusal. A documented server interface must first confirm award-availability entitlement and permitted use.
 - Windows runs serialize both directions and honor local and shared denial timestamps. The first query reuses the initialized form. The London-only probe cannot authorize publication without full route discovery and coverage.
 - KST cycle logic remains centralized.
-- Duplicate active collectors are blocked.
+- Duplicate active collectors are blocked, including across cycle boundaries. Legacy automatic dispatch helpers must not repeat a completed failed full collection in the same daily cycle or dispatch during an active/unverified access-limit cooldown. Manual source access checks remain separate; this guard is not evidence of restored access.
 - 23:05 recovery does not start another successful/active cycle.
 - Cloudflare/GitHub recovery checks do not create duplicate heavy collectors.
 - A failed/incomplete region cannot overwrite the last good region.
