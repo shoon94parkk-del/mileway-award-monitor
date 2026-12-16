@@ -1,0 +1,30 @@
+name: Mileway independent availability watch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/award-watch.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mileway-independent-watch
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify one public search page without publishing any inventory
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch('https://www.roamile.com/?mileageScope=koreanair&origin=ICN&destination=CDG&month=all&cabin=all&minSeats=1&page=1', {
+            headers: {'User-Agent':'Mileway-Local/1.0 daily personal award availability check'},
+            redirect:'error',signal:AbortSignal.timeout(18000)
+          });
+          console.log('Search page status',response.status);
+          if(!response.ok)throw Error('Source unavailable');
+          const html=await response.text();
+          if(!html.includes('name="destination" value="CDG"')||!html.includes('name="origin" value="ICN"')||!html.includes('총 결과</dt>'))throw Error('No verified public results section');
+          console.log('Route filters and public results section confirmed');
+          NODE
