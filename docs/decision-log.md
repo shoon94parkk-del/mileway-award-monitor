@@ -2,6 +2,10 @@
 
 Append-only high-risk decisions.
 
+## 2026-12-16 — Run the independent monitor on GitHub Actions
+
+The owner requested collection on GitHub even while the PC is off. The official calendar still returned 403 on the single-form check. Run a separate daily monitor at 09:35 KST on public Roamile listing pages. Keep the existing 33 outbound and 14 return routes. Require all pages and route counts to agree, stop on refusal, and keep the previous result on failure. Only encrypted listings go to the award-watch-state branch. The private reader key stays with the owner. The official website, source health and Telegram pipeline do not ingest third-party listings.
+
 ## 2026-12-16 — Use one form for the Windows access check
 
 The installed Chrome check returned an HTML 403 after a matching ICN–LHR query. Earlier resources loaded. The exact refusal rule is unknown. Remove the second navigation before the first query and limit the probe to the actual London selector. It still verifies the source clock, route and calendar. Full route discovery remains mandatory for publication. The Windows runner checks the latest denial from shared health, the probe and both directions before launching Chrome. A skip exits 75 and leaves the observation unchanged. A new denial can update health independently of seat data. Local-only mode validates both directions without writing to GitHub.

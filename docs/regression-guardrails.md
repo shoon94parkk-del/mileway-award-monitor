@@ -15,6 +15,7 @@ Last updated: 2026-12-16
 - Canonical region IDs must remain stable across UI/source label changes.
 
 ## Scheduler/collection
+- Keep independent listings isolated and encrypted. Never put the decryption key, plaintext pages or third-party results into official snapshots, site assets or notifications. Leave prior state intact on incomplete scans.
 - Windows runs serialize both directions and honor local and shared denial timestamps. The first query reuses the initialized form. The London-only probe cannot authorize publication without full route discovery and coverage.
 - KST cycle logic remains centralized.
 - Duplicate active collectors are blocked.

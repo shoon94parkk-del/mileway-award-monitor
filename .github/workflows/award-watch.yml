@@ -1,30 +1,53 @@
 name: Mileway independent availability watch
+run-name: 'Business and First · 47 routes · independent source'
 on:
+  schedule:
+    - cron: '35 0 * * *' # 09:35 Korea
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - '.github/workflows/award-watch.yml'
+      - 'scripts/independent/**'
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: mileway-independent-watch
   cancel-in-progress: false
 jobs:
-  check:
+  collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 40
     steps:
-      - name: Verify one public search page without publishing any inventory
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify public search parser without network requests
+        run: node --test test/independent-watch.test.mjs
+      - name: Read public listing pages sequentially and encrypt the validated result
+        run: node scripts/independent/run.mjs
+      - name: Store ciphertext only on the separate state branch
+        shell: bash
         run: |
-          node --input-type=module <<'NODE'
-          const response = await fetch('https://www.roamile.com/?mileageScope=koreanair&origin=ICN&destination=CDG&month=all&cabin=all&minSeats=1&page=1', {
-            headers: {'User-Agent':'Mileway-Local/1.0 daily personal award availability check'},
-            redirect:'error',signal:AbortSignal.timeout(18000)
-          });
-          console.log('Search page status',response.status);
-          if(!response.ok)throw Error('Source unavailable');
-          const html=await response.text();
-          if(!html.includes('name="destination" value="CDG"')||!html.includes('name="origin" value="ICN"')||!html.includes('총 결과</dt>'))throw Error('No verified public results section');
-          console.log('Route filters and public results section confirmed');
-          NODE
+          set -euo pipefail
+          branch=award-watch-state
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          blob=$(git hash-object -w watch.enc)
+          parent=()
+          latest=$(git ls-remote --heads origin "refs/heads/$branch")
+          if [[ -n "$latest" ]]; then
+            git fetch --no-tags --depth=1 origin "refs/heads/$branch"
+            old=$(git rev-parse FETCH_HEAD)
+            prev=$(git rev-parse "$old:latest.enc")
+            parent=(-p "$old")
+            tree=$(printf '100644 blob %s\tlatest.enc\n100644 blob %s\tprevious.enc\n' "$blob" "$prev" | git mktree)
+          else
+            tree=$(printf '100644 blob %s\tlatest.enc\n' "$blob" | git mktree)
+          fi
+          sha=$(git commit-tree "$tree" "${parent[@]}" -m "Refresh encrypted independent watch")
+          git push origin "$sha:refs/heads/$branch"
+          echo '47 routes verified. Encrypted results updated.' >> "$GITHUB_STEP_SUMMARY"
