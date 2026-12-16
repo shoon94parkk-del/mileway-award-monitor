@@ -1,7 +1,7 @@
-name: User-requested official server verification
-run-name: 'Server-only Korean Air check · one official UI query'
-# This isolated diagnostic branch is created deliberately for the owner's
-# 2026-12-16 request. No schedule, main-branch trigger, retries or publication.
+name: Verify Mileway deployment after server check
+run-name: 'Verify published server status · no airline requests'
+# The original one-query probe is complete. This branch now verifies only
+# the owner's public site and published status, without contacting Korean Air.
 on:
   push:
     branches:
@@ -11,58 +11,73 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: public-daily-collection
+  group: mileway-deployment-verification
   cancel-in-progress: false
 jobs:
   verify:
-    runs-on: windows-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Check the latest published denial before starting any browser
-        shell: pwsh
-        run: |
-          git fetch --no-tags --depth=1 origin main
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node --input-type=module -e "import fs from 'node:fs'; import {spawnSync} from 'node:child_process'; const r=spawnSync('git',['show','FETCH_HEAD:public-data/health.json'],{encoding:'utf8'}); if(r.status!==0)throw Error('Current shared health could not be read'); const h=JSON.parse(r.stdout); if(h.version!==1||!h.status)throw Error('Invalid shared health'); fs.mkdirSync('data',{recursive:true}); fs.writeFileSync('data/server-preflight-health.json',JSON.stringify(h));"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node --no-warnings scripts/collection-preflight.mjs data/server-preflight-health.json
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify the source reader without contacting the airline
-        run: node --test test/collection-canary.test.mjs test/public-navigation.test.mjs test/public-access-limit.test.mjs test/public-query-diagnostics.test.mjs test/public-accessible-award.test.mjs
-      - name: Install the existing browser-reader version
-        run: npm install --no-save --package-lock=false playwright@1.62.1
-      - name: Record the exact server code and installed browser versions
-        shell: pwsh
-        run: |
-          git rev-parse HEAD
-          node --version
-          $chromePath = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
-          if (-not (Test-Path $chromePath)) { throw 'Installed Chrome was not found' }
-          Write-Output ('Installed Chrome file version: ' + (Get-Item $chromePath).VersionInfo.FileVersion)
-      - name: Read one official ICN-LHR result on the server
+      - name: Verify the actual deployed code and published failure
         env:
-          MILEWAY_STANDARD_CHROME: '1'
-          MILEWAY_HTTP1_COMPAT: '0'
-          MILEWAY_DIRECT_API: '0'
-        shell: pwsh
+          EXPECTED_MAIN_SHA: 'e84858059f326c264a145cc5ba968d5b1877375d'
+        shell: bash
         run: |
-          Write-Output 'User-requested server verification: one normal official UI query; no full scan or publication.'
-          node --no-warnings scripts/collection-canary.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Summarize only measured collection outcomes
-        if: always()
-        run: node --input-type=module -e "import fs from 'node:fs'; const f='data/public-canary/results.json'; if(!fs.existsSync(f)){console.log('No official query report was produced.');}else{const r=JSON.parse(fs.readFileSync(f,'utf8')); console.log(JSON.stringify({source:r.source_type,started_at:r.started_at,finished_at:r.finished_at,attempt_complete:r.attempt_complete,complete:r.complete,source_updated_at:r.source_updated_at,coverage:r.coverage?.length,unqueryable:r.unqueryable?.length,rows:r.rows?.length,failure_code:r.failure_code,access_denial:r.access_denial,engine:r.collection_engine,acceleration:r.acceleration}));}"
-      - name: Preserve bounded official evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: official-server-verification
-          path: |
-            data/public-canary/results.json
-            data/public-canary/query-diagnostics.json
-          if-no-files-found: warn
-          retention-days: 3
+          node --input-type=module - <<'NODE'
+          import assert from 'node:assert/strict';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const expected=process.env.EXPECTED_MAIN_SHA;
+          assert.match(expected,/^[a-f0-9]{40}$/);
+          const site='https://mileway-hoon.onrender.com';
+          const data='https://raw.githubusercontent.com/shoon94parkk-del/mileway-award-monitor/main/public-data';
+          const read=async(url,json=true)=>{
+            const response=await fetch(url+'?verify='+process.env.GITHUB_RUN_ID+'-'+Date.now(),{signal:AbortSignal.timeout(15000),cache:'no-store'});
+            if(!response.ok)throw Error('Public verification HTTP '+response.status);
+            const body=await response.text();
+            if(body.length>300000)throw Error('Unexpected public verification response size');
+            return json?JSON.parse(body):body;
+          };
+          let version=null,lastError=null;
+          for(let attempt=1;attempt<=4;attempt++){
+            try{
+              version=await read(site+'/version.json');
+              console.log(JSON.stringify({check:'render_version',attempt,commit:version.commit,built_at:version.built_at,expected_commit:expected,matched:version.commit===expected}));
+              if(version.commit===expected)break;
+            }catch(error){lastError=error.name;console.log(JSON.stringify({check:'render_version',attempt,error:lastError}));}
+            if(attempt<4)await delay(15000);
+          }
+          const [health,status,display,app]=await Promise.all([
+            read(data+'/health.json'),read(data+'/status.json'),
+            read(site+'/cloud-enhancements.js',false),read(site+'/app.js',false)
+          ]);
+          const measured={
+            check:'published_state',
+            health_status:health.status,
+            collection_origin:health.collection_origin,
+            last_error_step:health.last_error_step,
+            last_error_code:health.last_error_code,
+            last_access_limit_at:health.last_access_limit_at,
+            collector_status:status.collector_status,
+            source_status:status.source_status,
+            last_successful_collection_at:status.last_successful_collection_at,
+            retry_after_at:status.retry_after_at,
+            server_origin_supported:display.includes('GITHUB_ACTIONS_WINDOWS_CHROME'),
+            stale_pc_install_hint:display.includes('PC 설치 미확인')||display.includes('Windows PC · 설치 미확인'),
+            stale_pc_schedule_claim:app.includes('자동 수집은 관리자가 설치한 Windows PC')
+          };
+          console.log(JSON.stringify(measured));
+          assert.equal(health.collection_origin,'GITHUB_ACTIONS_WINDOWS_CHROME');
+          assert.equal(health.last_access_limit_at,'2026-12-16T01:44:17.120Z');
+          assert.equal(status.collector_status,'failed');
+          assert.equal(status.error_code,'ACCESS_LIMIT');
+          assert.equal(status.retry_after_at,'2026-12-16T02:44:17.120Z');
+          assert.equal(status.last_successful_collection_at,'2026-11-12T00:25:55.201Z');
+          assert.equal(version?.commit,expected,'Render is not serving the expected main commit');
+          assert.equal(measured.server_origin_supported,true);
+          assert.equal(measured.stale_pc_install_hint,false);
+          assert.equal(measured.stale_pc_schedule_claim,false);
+          console.log('Actual Render commit and published server denial verified; no airline requests made.');
+          NODE
