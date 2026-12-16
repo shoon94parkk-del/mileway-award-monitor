@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   entry:
-    if: github.event.before == '0243cd397046d95840ada3656a53ce54201cfbf5' && github.run_attempt == 1
+    if: github.event.before == 'f822f624d7bffc0a6730ffd3ba56e8543f9817c6' && github.run_attempt == 1
     timeout-minutes: 5
     runs-on: windows-latest
     steps:
@@ -142,11 +142,21 @@ jobs:
             await page.waitForTimeout(350);
             evidence.selectedLabels=await hints();
             const accept=modal.getByRole('button',{name:/^(선택|확인|적용|선택 완료)$/}).last();
-            if(!(await accept.isEnabled({timeout:4000}))&&evidence.monthInputs===1)await pick.last().click({timeout:5000});
+            if(!(await accept.isEnabled({timeout:4000}))&&evidence.monthInputs===1){
+             phase='return-month';
+             const outbound=modal.getByRole('group',{name:'2027',exact:true}).getByRole('button',{name:/가는 달, 1월$/});
+             if(!await outbound.isVisible()||!await outbound.isEnabled())throw Error('selected departure month unavailable');
+             await outbound.click({timeout:4500});
+             await page.waitForTimeout(350);
+             evidence.pairLabels=await hints();
+            }
             await accept.click({timeout:5000});phase='confirm-modal';
             await modal.waitFor({state:'hidden'});
            }
            evidence.roundTrip=await rt.isChecked();
+           const selectedMonth=await monthBtns.first().ariaSnapshot();
+           evidence.selectedJanuary=(selectedMonth.match(/2027년\s*1월/g)||[]).length;
+           if(!evidence.selectedJanuary)throw Error('selected date unclear');
            if(!evidence.roundTrip)throw Error('wrong mode');
            phase='confirm';
            const controls=await page.locator('kds-fromto_1 button.ui-fromto__button').allTextContents();
