@@ -1,0 +1,127 @@
+name: Inspect the official mileage booking entry once
+run-name: 'Official award booking · public entry only · no search or sign-in'
+on:
+  push:
+    branches: ['diagnostic/official-booking-entry-20261216']
+    paths: ['.github/workflows/official-booking-entry.yml']
+permissions:
+  contents: read
+concurrency:
+  group: public-daily-collection
+  cancel-in-progress: false
+jobs:
+  entry:
+    if: github.event.before == '4250140c24d88d07adfebef335abb66f03519d57' && github.run_attempt == 1
+    timeout-minutes: 5
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check current cooldown and existing preflight tests
+        run: |
+          node --test test/collection-cooldown.test.mjs test/public-navigation.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          node scripts/collection-preflight.mjs public-data/health.json
+      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+      - name: Check the Korean Air award-ticket guide link without submitting a search
+        shell: pwsh
+        run: |
+          @'
+          // One documented Korean Air award-booking entry from the public award-ticket guide.
+          // Observes only visible headings, form controls and login notices. Never enters
+          // credentials, chooses a flight, submits a search or exports browser content.
+          import {chromium} from 'playwright';
+          import fs from 'node:fs';
+          import {collectionCooldown} from './scripts/collection-preflight.mjs';
+          const health=JSON.parse(fs.readFileSync('public-data/health.json','utf8'));
+          if(!collectionCooldown(health).allowed)throw Error('Shared cooldown active');
+          const url='https://www.koreanair.com/booking/search?bookingType=A&tripType=RT';
+          const browser=await chromium.launch({channel:'chrome',headless:false});
+          const result={documentStatus:null,loginRedirect:false,loginForm:false,loginNotice:false,loginDialog:false,
+           awardEntry:false,awardSelected:false,nearbyDates:false,awardCalendar:false,signInAction:false,bookingForm:false,
+           outsideAirline:false,denied:false,clickedAward:false,submittedSearch:false,published:false};
+          let stage='open';
+          try{
+           const ctx=await browser.newContext({locale:'ko-KR',timezoneId:'Asia/Seoul',viewport:{width:1366,height:900}});
+           const page=await ctx.newPage();
+           page.on('response',res=>{
+            const u=new URL(res.url());
+            if(u.origin!==new URL(url).origin)return;
+            if(res.request().isNavigationRequest()&&res.request().resourceType()==='document'&&u.pathname.startsWith('/booking/')){
+             result.documentStatus=res.status();
+             if([403,429].includes(res.status()))result.denied=true;
+            }
+           });
+           page.on('dialog',async d=>{
+            result.loginNotice||=/로그인|log in|sign in/i.test(d.message());
+            await d.dismiss().catch(()=>{});
+           });
+           function checkUrl(){
+            const u=new URL(page.url());
+            result.outsideAirline=u.hostname!=='www.koreanair.com'&&u.hostname!=='koreanair.com';
+            result.loginRedirect||=/\/(login|sign-in|signin)(?:\/|$)/i.test(u.pathname);
+            return !result.outsideAirline&&!result.loginRedirect&&!result.denied;
+           }
+           const inspect=async()=>{
+            if(!checkUrl())return;
+            const state=await page.evaluate(()=>{
+             const visible=e=>!!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+             const controls=[...document.querySelectorAll('button,a,[role=tab],[role=radio],[role=button],[role=switch],label')].filter(visible);
+             const name=e=>(e.getAttribute('aria-label')||e.innerText||'').trim();
+             const text=document.body.innerText.replace(/\s+/g,' ');
+             const notices=/로그인.{0,12}(필요|하셔야|후.{0,10}(이용|가능)|하시겠|해주세요|해 주세요|해주시기)|로그인을? (진행|먼저)|로그인.{0,14}이동|please (log|sign) in|login required/i;
+             const awards=controls.filter(e=>/^(마일리지 예매|Book with Miles)$/i.test(name(e)));
+             return {
+              loginForm:[...document.querySelectorAll('input[type=password]')].some(visible),
+              loginNotice:notices.test(text),
+              awardLoginNotice:/(마일리지 예매|보너스 항공권).{0,35}로그인.{0,25}(이용|필요|가능|이동|하시겠)|로그인.{0,15}(후|해야).{0,28}(마일리지 예매|보너스 항공권)/i.test(text),
+              usernameField:[...document.querySelectorAll('input[autocomplete=username],input[type=email]')].some(visible),
+              awardGuideLink:controls.some(e=>/보너스 좌석 조회|보너스 좌석 상황/i.test(name(e))),
+              hasDialog:[...document.querySelectorAll('[role=dialog],dialog')].some(visible),
+              loginDialog:[...document.querySelectorAll('[role=alertdialog],[role=dialog],dialog')].some(e=>visible(e)&&/로그인|log in|sign in/i.test(e.innerText)),
+              awardEntry:awards.length>0,
+              awardSelected:awards.some(e=>['aria-checked','aria-pressed','aria-selected'].some(k=>e.getAttribute(k)==='true')),
+              nearbyDates:/가까운 날짜 함께 조회|주변일자조회|flexible dates/i.test(text),
+              awardCalendar:/보너스 좌석 캘린더|보너스 좌석 상황|award seat calendar/i.test(text)&&controls.some(e=>/\d+일,.*(보너스|좌석승급)/.test(name(e))),
+              signInAction:controls.some(e=>/^(로그인|log in|sign in)$/i.test(name(e))),
+              bookingForm:/출발지/.test(text)&&/도착지/.test(text)&&/편도/.test(text),
+              denied:/access denied|403 forbidden|접근이 제한/i.test(text)
+             };
+            });
+            for(const [key,v] of Object.entries(state))result[key]||=v;
+           };
+           await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
+           stage='inspect';
+           if(checkUrl()){
+            const essential=page.getByRole('button',{name:'필수 쿠키만 허용',exact:true});
+            if(await essential.isVisible().catch(()=>false))await essential.click({timeout:4000}).catch(()=>{});
+           }
+           for(let i=0;i<18&&checkUrl();i++){
+            await page.waitForTimeout(1000);
+            await inspect();
+            if(result.loginNotice||result.loginDialog||result.loginForm||result.awardCalendar)break;
+            if(i>=6&&result.bookingForm&&result.awardEntry)break;
+           }
+           if(checkUrl()&&result.awardEntry&&!result.awardSelected&&!result.loginNotice&&!result.loginForm&&!result.loginDialog&&!result.awardCalendar){
+            // Only select an explicitly OFF mileage toggle. A generic login link or
+            // search/booking control must never be clicked by this check.
+            const toggle=page.getByRole('button',{name:'마일리지 예매',exact:true,pressed:false});
+            if(await toggle.count()===1&&await toggle.isVisible()){
+             stage='toggle';await toggle.click({timeout:5000});result.clickedAward=true;
+             await page.waitForTimeout(3500);await inspect();
+            }
+           }
+           stage='done';
+          }catch{process.exitCode=1}
+          finally{
+           await browser.close().catch(()=>{});
+           console.log('AWARD_ENTRY_EVIDENCE '+JSON.stringify({stage,...result}));
+           if(stage!=='done'||result.denied||result.outsideAirline)process.exitCode=1;
+          }
+          '@ | Set-Content -LiteralPath 'award-entry.mjs' -Encoding utf8NoBOM
+          node award-entry.mjs
