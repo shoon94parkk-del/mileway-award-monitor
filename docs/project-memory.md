@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-16
 
+At 14:24:24.589 KST [run 49726046915](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49726046915) received one HTML HTTP 403 for ICN–LHR January 2027 through the same anonymous public menu. All three checked fields matched. Switching to a fully future month and waiting over an hour did not restore access. No calendar was received.
+
 A late 403/429 can arrive while a dialog is being dismissed or the last calendar is settling. The collectors check again before accepting those results. A regression test with simulated responses reproduces the old misclassification. This change cannot make a refused request succeed.
 
 The owner requires **no login**. [The official guide test](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49717668891) opened the guest availability form without a login redirect. Its only ICN–LHR December 2026 query matched all three checked fields and returned HTML 403 at 13:23:08.833 KST. The separate purchase link leads to login. Neither a page clock nor opening the form establishes calendar coverage.

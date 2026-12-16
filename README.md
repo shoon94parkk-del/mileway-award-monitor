@@ -4,6 +4,8 @@ Korean Air public **daily** award-seat explorer. It does not claim realtime inve
 
 ## Current source and recovery state — 2026-12-16
 
+The [January 2027 comparison](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49726046915) repeated the guest ICN–LHR search after the cooldown with a fully future month. Its single request also received HTML HTTP 403 at **2026-12-16 14:24:24 KST**. The refusal occurs even when the selected month has no past days. Server collection remains blocked.
+
 Korean Air is the only permitted availability source. The owner rejected the Roamile substitute: the independent workflow and command/import entry points are disabled, and prior encrypted history is retained without being used by the official site or alerts.
 
 The accepted goal is **unattended collection directly from Korean Air on a server while the owner's PC is off**. A local Windows collector or a capture from the owner's browser does not satisfy that goal and is not a prerequisite for the server work.
