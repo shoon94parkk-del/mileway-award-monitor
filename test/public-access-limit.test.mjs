@@ -43,6 +43,17 @@ test('outbound reader stops an already denied query before parsing any calendar'
  await assert.rejects(readOutboundScreen(page,{route:{code:'LHR'},month:'2026-11',
   start:'2026-11-14',end:'2026-11-30',sourceUpdatedAt:null}),error=>error.code==='ACCESS_LIMIT');
 });
+test('an access denial during dialog dismissal wins over an unqueryable screen',async()=>{
+ for(const status of [200,403,429]){
+  const page=new EventEmitter();
+  page.locator=()=>({ariaSnapshot:async()=>'- dialog "확인"\n  - text: 검색하신 여정은 조회가 불가합니다.'});
+  page.getByRole=()=>({getByRole:()=>({click:async()=>page.emit('response',response(status))})});
+  const outcome=readOutboundScreen(page,{route:{code:'LHR'},month:'2027-01',
+   start:'2027-01-01',end:'2027-01-31',sourceUpdatedAt:null});
+  if(status===200)assert.equal((await outcome).status,'UNQUERYABLE');
+  else await assert.rejects(outcome,error=>error.code==='ACCESS_LIMIT'&&error.httpStatus===status);
+ }
+});
 test('denial arriving during the last polling delay retains its access-limit classification',async t=>{
  t.mock.timers.enable({apis:['Date'],now:100000});
  const page=new EventEmitter();

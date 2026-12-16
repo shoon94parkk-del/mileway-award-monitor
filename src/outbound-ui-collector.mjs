@@ -25,6 +25,7 @@ export async function readOutboundScreen(page,{route,month,start,end,sourceUpdat
     // This is not evidence of zero award seats and must stay distinct.
     if(tree.includes('dialog "확인"')&&tree.includes('검색하신 여정은 조회가 불가합니다.')){
       await page.getByRole('dialog',{name:'확인'}).getByRole('button',{name:'확인'}).click();
+      access.throwIfBlocked();
       return {status:'UNQUERYABLE',reason:'대한항공 공개 화면에서 해당 여정 조회 불가',rows:[],days:0,engine:'UI_ACCESSIBLE'};
     }
     try{

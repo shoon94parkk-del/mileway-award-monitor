@@ -183,6 +183,8 @@ try{
             await selectOrigin(route.code);
             result=await uiMonth(route.code,month);
           }
+          // The last result can be followed by a refusal while dismissing a dialog or pacing.
+          publicAccess.throwIfBlocked();
           record(route.code,month,result);
           resultCalendarReady=result.status==='COVERED';
           completed=true;

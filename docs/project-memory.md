@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-16
 
+A late 403/429 can arrive while a dialog is being dismissed or the last calendar is settling. The collectors check again before accepting those results. A regression test with simulated responses reproduces the old misclassification. This change cannot make a refused request succeed.
+
 The owner requires **no login**. [The official guide test](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49717668891) opened the guest availability form without a login redirect. Its only ICN–LHR December 2026 query matched all three checked fields and returned HTML 403 at 13:23:08.833 KST. The separate purchase link leads to login. Neither a page clock nor opening the form establishes calendar coverage.
 
 The owner rejected Roamile as a substitute on 2026-12-16: Korean Air must remain the direct source. The independent workflow and its executable collection entry points are disabled; neither scheduled, push-triggered, manual nor imported collection may contact Roamile. Existing encrypted historical results remain untouched and must not enter official inventory or notifications. Both Windows collection tasks were last documented as disabled; GitHub-hosted airline scans remain manual. Historical Cloudflare dispatch and interlock notes below describe the prior setup, not the current schedule.

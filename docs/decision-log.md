@@ -2,6 +2,10 @@
 
 Append-only high-risk decisions.
 
+## 2026-12-16 — Check for late denials before accepting a screen
+
+A simulated 403 arriving during the click that dismisses an unavailable-itinerary dialog was incorrectly returned as UNQUERYABLE. Check the observed refusal again after that click, before recording a result and before the outbound completion decision following the last delay. Preserve explicit UNQUERYABLE when the request was not refused. This fixes error handling. There is no evidence it caused the airline's rejection.
+
 ## 2026-12-16 — Separate guest availability from mileage purchase
 
 Keep the server path anonymous per the owner's instruction. Run 49704299172 redirected to login on the purchase path. Run 49717668891 reached the public form from the visible availability menu without login and received HTTP 403 on the single December ICN–LHR request at 13:23:08.833 KST. Record the measured refusal for the existing cooldown. Preserve the November seat publication and leave scheduled airline collection disabled.

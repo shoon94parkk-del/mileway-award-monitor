@@ -344,6 +344,7 @@ try {
             const result=await readOutboundScreen(page,{
               route,month:monthKey,start,end,sourceUpdatedAt:report.source_updated_at
             });
+            publicAccess.throwIfBlocked();
             if(result.status==='UNQUERYABLE'){
               report.unqueryable.push({destination:route.code,month:monthKey,status:'UNQUERYABLE',
                 reason:result.reason,checked_at:new Date().toISOString(),engine:'UI_ACCESSIBLE'});
@@ -443,6 +444,8 @@ try {
     }
   }
   }
+  // A refusal can arrive during the final pacing delay, after the last screen read.
+  publicAccess.throwIfBlocked();
   report.complete=report.failed.length===0&&report.target_routes.every(code=>months.every(month=>report.coverage.some(c=>c.destination===code&&c.month===month)));
   report.attempt_complete=report.failed.length===0&&report.target_routes.every(code=>months.every(month=>[...report.coverage,...report.unqueryable].some(c=>c.destination===code&&c.month===month)));
   report.finished_at=new Date().toISOString();

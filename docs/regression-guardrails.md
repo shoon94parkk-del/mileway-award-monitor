@@ -31,6 +31,7 @@ Last updated: 2026-12-16
 - Report measured worker-stage failures accurately; never label the full scan job result as a unit-test outcome.
 - An explicit public-source access limit stops source queries and gates browser launches for sixty minutes. Do not move the observation timestamp forward on cooldown skips or count skipped workflows as successful cycles.
 - A failed one-browser access check must not start the five-worker matrix. Outbound and return scans must not overlap or cancel each other. Canary output never enters published seat snapshots.
+- Recheck observed 403/429 responses across asynchronous dialog dismissal and final pacing. A latched refusal takes priority over UNQUERYABLE and over any completed calendar from the same attempt.
 - Run the exact Windows collector preflight suite in Windows CI. Workflow fixture checks must pass with both LF and CRLF; Linux-only success does not verify the production runner.
 - Keep the latest measured failure stage visible even when an older access-limit observation remains unresolved for recovery scheduling.
 - Passive query diagnostics must retain only bounded allowlisted metadata; raw requests, headers, cookies, browser error text and successful response bodies must not enter reports or logs. Diagnostic failures must not change collection results or prevent browser cleanup.
