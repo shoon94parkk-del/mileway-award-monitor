@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-16
 
+[Guest round-trip run 49741744179](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49741744179) selected both months as January 2027 for ICN–LHR. At 16:14:21.487 KST a single form submission produced two seat requests, both HTTP 403. Only the first matched the outbound comparison. The second was not validated against a return itinerary. No calendars, publication or verified reduction in requests resulted.
+
 At 14:24:24.589 KST [run 49726046915](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49726046915) received one HTML HTTP 403 for ICN–LHR January 2027 through the same anonymous public menu. All three checked fields matched. Switching to a fully future month and waiting over an hour did not restore access. No calendar was received.
 
 A late 403/429 can arrive while a dialog is being dismissed or the last calendar is settling. The collectors check again before accepting those results. A regression test with simulated responses reproduces the old misclassification. This change cannot make a refused request succeed.
