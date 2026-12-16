@@ -1,17 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const read=file=>fs.readFileSync(file,'utf8');
 
-test('public UI identifies user-PC collection without claiming disabled GitHub watch times',()=>{
- const cloud=read('web/cloud-enhancements.js'),build=read('scripts/build-cloud.mjs');
- assert.match(cloud,/Windows PC · 설치 미확인/);
- assert.match(cloud,/USER_OWNED_WINDOWS_CHROME/);
- assert.doesNotMatch(cloud,/30초 집중 확인|23시 집중 감시/);
- assert.match(build,/Windows PC/);
- assert.match(build,/08:30/);
- assert.doesNotMatch(build,/22:47 KST|22:57~23:20|23:33~02:03|평소 약 1시간/);
+test('cloud data panel explains official data freshness without claiming a collection schedule',()=>{
+ const build=read('scripts/build-cloud.mjs'),panel=build.match(/const cloudPanel=\x60([\s\S]+?)\x60;/)?.[1];
+ assert.ok(panel,'cloud data panel must exist');
+ let rendered='';
+ const scan={hidden:false};
+ vm.runInNewContext('(function(){'+panel+'})()',{
+  renderDataBase(){},boot:{cloud:true},
+  $:selector=>selector==='#scan'?scan:{insertAdjacentHTML:(_position,html)=>{rendered=html;}}
+ });
+ assert.equal(scan.hidden,true);
+ assert.match(rendered,/<h2>대한항공 공식 자료 · 수집 현황<\/h2>/);
+ assert.match(rendered,/게시 자료의 기준 시각/);
+ assert.match(rendered,/마지막 검증 자료를 유지/);
+ assert.doesNotMatch(rendered,/PC|08:30|매일|자동 수집|수집 복구|정상 가동/);
+ assert.doesNotMatch(rendered,/22:47 KST|22:57~23:20|23:33~02:03|평소 약 1시간/);
 });
 
 test('legacy secret-based alert manager is no longer shipped in cloud enhancements',()=>{

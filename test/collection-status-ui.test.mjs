@@ -3,6 +3,23 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
+function renderCollectionPath({health=null,report={}}={}){
+ const elements=new Map(['#cloud-health','#cloud-last-success','#cloud-watch-cadence']
+  .map(id=>[id,{textContent:''}]));
+ let initialRow='';
+ elements.set('.source-banner',{appendChild:row=>{initialRow=row.innerHTML;}});
+ const context=vm.createContext({Date,Intl,console,
+  nextHealth:health,nextSnapshot:{bootstrap:{report}},
+  document:{querySelector:id=>elements.get(id)||null,createElement:()=>({})}
+ });
+ const source=fs.readFileSync('web/cloud-enhancements.js','utf8').replaceAll('\r\n','\n');
+ const init=source.lastIndexOf('\ninit();');
+ assert.ok(init>0,'load the actual status renderer without starting browser lifecycle work');
+ vm.runInContext(source.slice(0,init),context);
+ vm.runInContext('addStatusRow();health=nextHealth;snapshot=nextSnapshot;updateStatusUi();',context);
+ return {elements,initialRow};
+}
+
 async function render({status={},health={},report={},deviceToken='',sourceBannerText}={}){
  const elements=new Map(['#ux-status-rail','#ux-health-value','#ux-source-value','#ux-result-value',
   '#ux-alert-value','.ux-health'].map(id=>[id,{textContent:'',title:'',classList:{toggle(){}}}]));
@@ -24,6 +41,32 @@ async function render({status={},health={},report={},deviceToken='',sourceBanner
  if(sourceBannerText!==undefined)vm.runInContext('syncVisibleValues()',context);
  return elements;
 }
+
+test('collection path uses the observed server, owner-PC or unknown origin without claiming recovery',()=>{
+ const report={source_updated_at:'2026년 11월 12일 01:30',finished_at:'2026-11-12T00:25:55.201Z'};
+ const lastGood=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+  .format(new Date(report.finished_at));
+ for(const [origin,label] of [
+  ['GITHUB_ACTIONS_WINDOWS_CHROME','서버 · 공식 조회'],
+  ['USER_OWNED_WINDOWS_CHROME','사용자 PC · 공식 조회'],
+  ['UNRECOGNIZED_SOURCE','미확인'],['toString','미확인'],[undefined,'미확인']
+ ]){
+  const {elements}=renderCollectionPath({report,health:{status:'degraded',last_error_step:'collection',
+   source_updated_at:report.source_updated_at,collection_origin:origin}});
+  assert.equal(elements.get('#cloud-watch-cadence').textContent,label);
+  assert.equal(elements.get('#cloud-health').textContent,'⚠ collection');
+  assert.equal(elements.get('#cloud-last-success').textContent,lastGood);
+  assert.doesNotMatch(label,/정상|성공|설치|자동|매일/);
+ }
+});
+
+test('loading or missing collection origin never assumes a PC installation',()=>{
+ const {elements,initialRow}=renderCollectionPath();
+ assert.match(initialRow,/id="cloud-watch-cadence">확인 중</);
+ assert.doesNotMatch(initialRow,/PC|설치/);
+ assert.equal(elements.get('#cloud-watch-cadence').textContent,'미확인');
+ assert.equal(elements.get('#cloud-health').textContent,'상태 수집 전');
+});
 
 test('access denied is visibly distinct from general collection failure and keeps last-good meaning',async()=>{
  const e=await render({status:{collector_status:'failed',error_code:'ACCESS_LIMIT'},

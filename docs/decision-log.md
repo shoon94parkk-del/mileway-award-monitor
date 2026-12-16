@@ -2,6 +2,18 @@
 
 Append-only high-risk decisions.
 
+## 2026-12-16 — Require server-only direct collection and record the current one-form server result
+
+The owner clarified that collection must run on a server while their PC is off and rejected the PC reader as a solution. This supersedes any interpretation of the earlier visible-window diagnostic as the recovery plan. Retain that reader only as an optional comparison diagnostic; do not require the owner to run it or keep a browser open. Korean Air remains the only availability source, and the disabled Roamile collector stays disabled.
+
+Run one isolated server check of the current single-form collector, preserving native installed-Chrome networking, the shared collection concurrency group and the existing denial cooldown. [Run 49695250286 / job 153078764820](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49695250286/job/153078764820), at commit `14bb2077f6eced433767b5cbd9784b42c7d773a2` based on `ecda565`, passed 40 preflight tests on Windows Server 2025 and Chrome `158.0.8127.108`. Its one observed official POST matched ICN, LHR and the selected date, but returned HTML HTTP 403 at `2026-12-16T01:44:17.120Z` (10:44:17.120 KST), classified `ACCESS_DENIED` with an Akamai marker hint. Recorded preceding resource failures were zero; calendar coverage and rows were zero. Do not identify an exact refusal rule from those diagnostics. The isolated check does not publish seats or run the full matrix.
+
+The page source marker was `2026년 12월 16일 01:30`, while last-good published seats still have the `2026년 11월 12일 01:30` source marker. Record the new denial without overwriting valid seats or claiming that Korean Air's source has stopped updating. No new ordinary browser/session defect was established by this check; the already-corrected global headers and repeated first navigation are not new fixes. Do not respond to the refusal by changing egress, disguising automation, moving personal cookies, or querying hidden alternative endpoints.
+
+Record the measured denial and `GITHUB_ACTIONS_WINDOWS_CHROME` origin in shared health, preserving last-good seats, source and success timestamps, and alert metadata. Rebuild public status with a retry threshold of `2026-12-16T02:44:17.120Z`; this is a local cooldown threshold, not a promise of restored access or a scheduled retry. Render the known server origin separately from the user's PC and unknown origins. Remove the stale product claim that collection runs daily at 08:30 on a PC; source and failure status remain independent of the origin label.
+
+Recovery acceptance now explicitly requires server execution independent of the owner's PC: official query success, validated coverage for all 33 outbound and 14 return routes and required months, current source data for both directions, successful validated publication visible on production, and a successful unattended scheduled server run. A documented server-to-server integration is a candidate for investigation only until its award-availability rights and use conditions are confirmed. See [the current server recovery report](operations/official-session-recovery-2026-12-16.md).
+
 ## 2026-12-16 — Restore the direct-source requirement and inspect the successful official window
 
 The owner explicitly rejected substituting Roamile data and requested a solution that obtains availability directly from Korean Air. This supersedes the independent-watch decision below. Disable the Roamile workflow's automatic triggers and all executable collection entry points, including manual/imported calls, while retaining historical encrypted results. Do not replace official inventory or clear the existing ACCESS_LIMIT state.

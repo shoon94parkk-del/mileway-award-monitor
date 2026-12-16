@@ -19,12 +19,17 @@ function addCloudControls(){
  const quick=document.createElement('div');quick.className='quick-filters';quick.setAttribute('aria-label','빠른 검색');quick.innerHTML='<button type="button" data-quick="3m">앞으로 3개월</button><button type="button" data-quick="6m">앞으로 6개월</button><button type="button" data-quick="weekend">주말만</button><button type="button" data-quick="flex3">선택일 ±3일</button><button type="button" data-quick="flex7">선택일 ±7일</button>';top.insertAdjacentElement('afterend',quick);
  const filter=$('.filter-card');if(filter){const toggle=document.createElement('button');toggle.type='button';toggle.className='mobile-filter-toggle';toggle.setAttribute('aria-expanded','false');toggle.textContent='검색 조건 열기';filter.parentNode.insertBefore(toggle,filter);filter.classList.add('cloud-collapsed');}
 }
-function addStatusRow(){const banner=$('.source-banner');if(!banner||$('#cloud-status-row'))return;const row=document.createElement('div');row.id='cloud-status-row';row.className='cloud-status-row';row.innerHTML='<span class="cloud-status-chip">수집 <strong id="cloud-health">확인 중</strong></span><span class="cloud-status-chip">마지막 성공 <strong id="cloud-last-success">확인 중</strong></span><span class="cloud-status-chip">수집 경로 <strong id="cloud-watch-cadence">PC 설치 미확인</strong></span>';banner.appendChild(row);}
+function addStatusRow(){const banner=$('.source-banner');if(!banner||$('#cloud-status-row'))return;const row=document.createElement('div');row.id='cloud-status-row';row.className='cloud-status-row';row.innerHTML='<span class="cloud-status-chip">수집 <strong id="cloud-health">확인 중</strong></span><span class="cloud-status-chip">마지막 성공 <strong id="cloud-last-success">확인 중</strong></span><span class="cloud-status-chip">수집 경로 <strong id="cloud-watch-cadence">확인 중</strong></span>';banner.appendChild(row);}
 async function fetchJson(url){const r=await fetch(url+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(String(r.status));return r.json();}
+function collectionOriginLabel(origin){
+ if(origin==='GITHUB_ACTIONS_WINDOWS_CHROME')return '서버 · 공식 조회';
+ if(origin==='USER_OWNED_WINDOWS_CHROME')return '사용자 PC · 공식 조회';
+ return '미확인';
+}
 function updateStatusUi(){
  const report=snapshot?.bootstrap?.report||{},finished=report.finished_at?new Date(report.finished_at):null;$('#cloud-last-success').textContent=finished?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(finished):'미확인';
  const healthMismatch=!!(health?.source_updated_at&&report.source_updated_at&&health.source_updated_at!==report.source_updated_at);$('#cloud-health').textContent=healthMismatch?'⚠ 상태 동기화 중':health?.status==='degraded'?`⚠ ${health.last_error_step||'오류'}`:health?.status==='healthy'?'🟢 정상':'상태 수집 전';
- $('#cloud-watch-cadence').textContent=health?.collection_origin==='USER_OWNED_WINDOWS_CHROME'?'Windows PC · 공식 조회':'Windows PC · 설치 미확인';
+ $('#cloud-watch-cadence').textContent=collectionOriginLabel(health?.collection_origin);
 }
 async function loadStatus(){try{[snapshot,health,changesHistory]=await Promise.all([fetchJson(SNAPSHOT_URL),fetchJson(HEALTH_URL).catch(()=>null),fetchJson(CHANGES_URL).catch(()=>null)]);lastSource=snapshotVersion(snapshot);}catch{}updateStatusUi();renderRecentOpened();}
 

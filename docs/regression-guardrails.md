@@ -16,7 +16,11 @@ Last updated: 2026-12-16
 
 ## Scheduler/collection
 - Korean Air is the only permitted availability source. The owner rejected Roamile as a substitute on 2026-12-16. Keep the independent workflow and executable collection entry points disabled with no flag or environment-variable override. Preserve existing encrypted history without refreshing it; never put it or its decryption key into official snapshots, site assets or notifications.
+- The accepted solution must collect directly from Korean Air on a server while the owner's PC is off. A local Windows collector, personal browser session, or screen reader is not an accepted replacement and must not be required before server work can proceed.
+- Declare recovery only after a verified official server query, complete validated 33-outbound/14-return route and month coverage, current source data in both directions, valid publication confirmed on the live site, and actual unattended scheduled server execution. Tests, a one-route canary, a source-clock read and a cooldown expiry are separate evidence, never substitutes.
 - A read-only capture of an already-displayed official calendar may validate one visible screen. It must establish the official URL, observed route/month, source clock and dated labels from that screen, reject ambiguous or incomplete captures, and keep unknown labels distinct from no seats. It must not launch browsers, send requests, copy credentials, publish data, notify, or clear collection failures. User-reported manual success and an isolated-window capture do not prove unattended collection or all-route recovery.
+- A fresh page source marker cannot refresh the last-good seat snapshot by itself. Preserve the observed page clock and the published data's source clock separately; do not infer that Korean Air stopped updating because Mileway's collection was denied.
+- Matching airport/date fields and no observed resource failures do not establish every session condition or the cause of a 403. Correct ordinary client defects only when supported by evidence. Do not introduce proxies, egress rotation, automation disguises, cookie/session transfer, CAPTCHA bypass, or alternative hidden endpoints to evade a refusal. A documented server interface must first confirm award-availability entitlement and permitted use.
 - Windows runs serialize both directions and honor local and shared denial timestamps. The first query reuses the initialized form. The London-only probe cannot authorize publication without full route discovery and coverage.
 - KST cycle logic remains centralized.
 - Duplicate active collectors are blocked.
@@ -30,7 +34,7 @@ Last updated: 2026-12-16
 - Run the exact Windows collector preflight suite in Windows CI. Workflow fixture checks must pass with both LF and CRLF; Linux-only success does not verify the production runner.
 - Keep the latest measured failure stage visible even when an older access-limit observation remains unresolved for recovery scheduling.
 - Passive query diagnostics must retain only bounded allowlisted metadata; raw requests, headers, cookies, browser error text and successful response bodies must not enter reports or logs. Diagnostic failures must not change collection results or prevent browser cleanup.
-- Never add page-wide cache headers to public browsing: they can contaminate cross-origin resources. Preserve cache freshness through CDP cache disabling and the navigation URL, using the native browser locale and request headers.
+- Never add page-wide cache headers to public browsing: they can contaminate cross-origin resources. The standard installed-Chrome path retains native request headers, cache and networking; do not reintroduce legacy cache or protocol overrides as a speculative refusal fix.
 
 ## Alerts
 - Device alert rules/secrets are private and not published.

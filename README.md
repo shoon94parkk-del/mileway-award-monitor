@@ -6,7 +6,13 @@ Korean Air public **daily** award-seat explorer. It does not claim realtime inve
 
 Korean Air is the only permitted availability source. The owner rejected the Roamile substitute: the independent workflow and command/import entry points are disabled, and prior encrypted history is retained without being used by the official site or alerts.
 
-Official collection is still unverified after the latest `ACCESS_LIMIT`; code validation is not collection recovery. The owner reports that manual ICN–LHR searches work in their usual browser. The automated collector instead creates a fresh isolated Chrome context. A read-only Windows capture of the already-displayed official calendar is available for comparing the working path without another airline request. See [the direct-source recovery procedure](docs/operations/official-session-recovery-2026-12-16.md).
+The accepted goal is **unattended collection directly from Korean Air on a server while the owner's PC is off**. A local Windows collector or a capture from the owner's browser does not satisfy that goal and is not a prerequisite for the server work.
+
+The latest server check still failed: [run 49695250286](https://github.com/shoon94parkk-del/mileway-award-monitor/actions/runs/49695250286) passed 40 preflight tests, then received HTML HTTP 403 on its single ICN–LHR query at **2026-12-16 10:44:17 KST**. Its observed airport/date fields matched, with no recorded preceding resource failure, but calendar coverage and collected rows were both zero. The page's source marker was **2026-12-16 01:30**; the last-good published seats still have the **2026-11-12 01:30** source marker. Reading a new page clock does not update seat data. The exact refusal rule remains unknown; code validation is not collection recovery.
+
+The owner reports that manual ICN–LHR searches work in their usual browser. The automated collector creates a fresh isolated Chrome context. The existing read-only Windows capture is an optional comparison diagnostic only; it has not established a working server collection path. See [the server recovery evidence and acceptance criteria](docs/operations/official-session-recovery-2026-12-16.md).
+
+Recovery requires a successful official server query, validated coverage of all **33 outbound and 14 return routes** and their required months, current source data, a valid publication verified on the live site, and successful scheduled server execution without the owner's PC or manual browser session. Canary success alone cannot authorize publication.
 
 The Windows scheduled tasks were last documented as disabled, and GitHub airline scans are manual. The historical scheduling descriptions below do not imply that automatic official collection is currently running.
 
@@ -64,7 +70,7 @@ npm run deploy:cloudflare
 
 The UI must not call stale airline source data “normal” just because a collection process completed successfully. `source_status=delayed` is displayed separately from collector health.
 
-After an explicit public-source access limit, both collection workflows pause browser launches for sixty minutes from the observed denial. A cooldown preflight remains unsuccessful so recovery scheduling can resume automatically after the timer expires. Skipped attempts do not clear the failure or renew the cooldown.
+After an explicit public-source access limit, both collection workflows pause browser launches for sixty minutes from the observed denial. A cooldown preflight remains unsuccessful. Expiry only permits the next eligible run; it does not schedule a run, restore source access, or establish recovery. Skipped attempts do not clear the failure or renew the cooldown.
 
 `public-data/health.json` remains an operational compatibility file; `status.json` is the preferred public interpretation layer.
 
@@ -123,7 +129,7 @@ The collector uses only Korean Air's public daily award-seat source. No airline 
 
 The site also has a **유럽 귀국편 검색** page at https://mileway-hoon.onrender.com/returns.html. It uses the currently verified European outbound destinations as the *European departure-airport* monitoring scope, with ICN as the fixed arrival airport. This is a separate daily collector, not a modification of outbound data.
 
-- Scheduled GitHub Actions: Collect Europe to Incheon award returns — 03:40 KST daily, or manual workflow_dispatch.
+- GitHub Actions: Collect Europe to Incheon award returns. The historical daily schedule was 03:40 KST; official airline scans are currently manual, as noted above.
 - Source: Korean Air public **daily** award calendar; one-way, O (Prestige) and A (First), never Z upgrades.
 - Browser UI selects Europe origin and ICN arrival, verifies each route's first API request against the UI, then only accelerates subsequent months if the direct query matches.
 - Publication: public-data/returns.json; failures do not publish partial scans, and unqueryable route/months preserve previous seats only as **unverified**, excluded from current available counts.

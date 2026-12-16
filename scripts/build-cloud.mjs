@@ -51,7 +51,7 @@ try{
  js=replaceRequired(js,bootstrapUpdater,silentRefresh,'silent cloud snapshot refresh');
  const cloudPanel=`renderDataBase(); if(boot.cloud){
    $('#scan').hidden=true;
-   $('#data-view').insertAdjacentHTML('afterbegin','<section class="data-card"><h2>대한항공 공식 화면 · PC 수집 현황</h2><p>유럽·미주·오세아니아와 발리(DPS)만 모니터링합니다. 괌, 동북아, 발리를 제외한 동남아/서남아, 러시아/몽골/중앙아시아, 중동/아프리카는 현재 수집하지 않습니다.</p><p>자동 수집은 관리자가 설치한 Windows PC에서 매일 오전 08:30(PC 현지시간, 로그인 세션 필요)에 실행됩니다. GitHub Actions의 반복적인 대한항공 조회는 중단했습니다.</p><p>대한항공 공식 화면에서 대상 노선과 월을 모두 검증한 후에만 결과를 게시합니다. 403 차단이나 불완전한 조회는 좌석 없음으로 처리하지 않으며 이전 데이터를 보존합니다.</p><p>상단 일일 업데이트 현황에서 최근 수집 상태와 내 Telegram 알림 연결 상태를 확인할 수 있습니다.</p><a href="https://github.com/shoon94parkk-del/mileway-award-monitor/actions" target="_blank" rel="noreferrer">GitHub 상태·검증 이력 확인 ↗</a></section>');return;
+   $('#data-view').insertAdjacentHTML('afterbegin','<section class="data-card"><h2>대한항공 공식 자료 · 수집 현황</h2><p>유럽·미주·오세아니아와 발리(DPS)만 모니터링합니다. 괌, 동북아, 발리를 제외한 동남아/서남아, 러시아/몽골/중앙아시아, 중동/아프리카는 현재 수집하지 않습니다.</p><p>게시된 좌석은 대한항공 공식 화면에서 확인한 자료입니다. 수집 상태와 게시 자료의 기준 시각을 함께 확인해 주세요.</p><p>대상 노선과 월을 모두 검증한 후에 결과를 게시합니다. 조회가 거부되거나 불완전하면 마지막 검증 자료를 유지하며, 좌석 없음으로 처리하지 않습니다.</p><p>상단 일일 업데이트 현황에서 최근 수집 상태와 내 Telegram 알림 연결 상태를 확인할 수 있습니다.</p><a href="https://github.com/shoon94parkk-del/mileway-award-monitor/actions" target="_blank" rel="noreferrer">GitHub 상태·검증 이력 확인 ↗</a></section>');return;
  }`;
  js=replaceRequired(js,'renderDataBase();',cloudPanel,'cloud data panel');
  fs.writeFileSync('dist/app.js',js);
