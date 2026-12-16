@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   entry:
-    if: github.event.before == '6ae835bb3ff6b117a9c44e12fbf6b6ba83ffd9b9' && github.run_attempt == 1
+    if: github.event.before == '07b5e26ff2b84fa26048bd5056f524f1c4100f3a' && github.run_attempt == 1
     timeout-minutes: 5
     runs-on: windows-latest
     steps:
@@ -43,9 +43,11 @@ jobs:
           import {readLatestSourceUpdatedAt} from './src/source-observer.mjs';
           import {dismissPublicCookies,selectPublicOneWay,choosePublicAirport} from './src/public-ui.mjs';
           import {selectPublicMonth} from './src/public-month-ui.mjs';
-          if(!collectionCooldown(JSON.parse(fs.readFileSync('public-data/health.json','utf8'))).allowed)throw Error('Cooldown active');
+          const health=JSON.parse(fs.readFileSync('public-data/health.json','utf8'));
+          if(health.last_access_limit_at!=='2026-12-16T04:23:08.833Z'||!collectionCooldown(health).allowed)throw Error('Cooldown or changed state');
           const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-          const month=today.slice(0,7);
+          if(today!=='2026-12-16')throw Error('Outside one-day diagnostic window');
+          const month='2027-01';
           const guide='https://www.koreanair.com/contents/booking/book-and-manage';
           const official=new URL(guide).origin;
           const target='/booking/book-and-manage/award-seat-availability';
@@ -84,14 +86,10 @@ jobs:
            const link=first.locator('a:visible,button:visible,[role=link]:visible').filter({hasText:label}).first();
            await link.waitFor({state:'visible',timeout:12000}).catch(()=>{});
            ensure();
-           evidence.guidePath=new URL(first.url()).pathname.slice(0,90);
-           evidence.title=(await first.title()).slice(0,80);
-           evidence.menu=(await first.locator('a:visible, button:visible,h1:visible,h2:visible').allInnerTexts()).map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>label.test(x)||/마일리지|보너스|award|예약 및 관리|mileage|booking/i.test(x)).slice(0,12).map(x=>x.slice(0,65));
            if(!(await link.isVisible()))throw Error('no link');
            const href=await link.getAttribute('href');
            if(href&& !href.startsWith('#')&&!href.startsWith('javascript:')){
              const destination=new URL(href,first.url());
-             evidence.linkPath=destination.pathname.slice(0,90);
              if(!calendarUrl(destination))throw Error('unverified destination');
            }
            evidence.link=true;
@@ -136,8 +134,8 @@ jobs:
             if(tree.includes('검색하신 여정은 조회가 불가합니다.')){evidence.unknown=true;break}
             if(tree.includes('heading "보너스 좌석 상황"')){
              try{
-              const result=parsePublicAccessibleAwardMonth(tree,{origin:'ICN',destination:'LHR',month,startDate:today,endDate:month+'-31',sourceUpdatedAt:clock});
-              evidence.days=result.days;evidence.calendar=result.status==='COVERED';break;
+              const result=parsePublicAccessibleAwardMonth(tree,{origin:'ICN',destination:'LHR',month,startDate:month+'-01',endDate:month+'-31',sourceUpdatedAt:clock});
+              evidence.days=result.days;evidence.calendar=result.status==='COVERED'&&result.days===31;break;
              }catch{}
             }
             await page.waitForTimeout(600);
@@ -152,6 +150,11 @@ jobs:
            try{
             evidence.denial=await access?.denialDiagnostic();
             evidence.query=diagnostics?.snapshot()?.queries[0]||null;
+            const req=evidence.query?.requests?.[0];
+            if(evidence.calendar&&!(evidence.query?.request_count===1&&evidence.query?.status_counts?.['200']===1&&
+                req?.departure_airport_matches&&req?.arrival_airport_matches&&req?.departure_date_matches)){
+              evidence.calendar=false;evidence.failure='UNVERIFIED_REQUEST';process.exitCode=1;
+            }
             if(evidence.denial){evidence.observedAt=new Date().toISOString();evidence.calendar=false;process.exitCode=1}
            }finally{
             diagnostics?.dispose();
